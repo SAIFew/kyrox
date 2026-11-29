@@ -109,6 +109,10 @@ deployed host.
 ## Reproduction
 
 ```bash
+# Repeatable live smoke test (health, chain identity, balances, write guard,
+# testnet isolation and page render).
+pnpm verify:live
+
 curl -s https://kyrox-mainnet.vercel.app/api/status
 curl -s "https://kyrox-mainnet.vercel.app/api/mainnet/balances?address=0x000000000000000000000000000000000000dEaD"
 curl -s -o /dev/null -w '%{http_code}\n' \
@@ -118,3 +122,20 @@ curl -s -o /dev/null -w '%{http_code}\n' \
   --data '{}' \
   https://kyrox-mainnet.vercel.app/api/trades/prepare
 ```
+
+## Browser verification (headless Chromium, 2026-11-29)
+
+Mainnet:
+
+- `/mainnet` title: `Base Mainnet read-only · KYROX`.
+- ERC-8021 documented vector renders exactly
+  `62635f63347a716f656f760b0080218021802180218021802180218021`.
+- Balance form renders ETH, USDC, WETH, cbBTC, AERO, VIRTUAL after a live read.
+- Landing page shows the read-only banner and `BASE MAINNET · READ-ONLY` chip.
+- No page errors and no console errors.
+
+Testnet:
+
+- `/`, `/markets`, `/mainnet`, `/status` all render with `DEMO · SIMULATED`.
+- No mainnet banner on the testnet site.
+- No page errors and no console errors.

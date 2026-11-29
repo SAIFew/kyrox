@@ -201,6 +201,7 @@ cp .env.example .env.local
 | `pnpm migrate`             | Apply Drizzle migrations via `DIRECT_DATABASE_URL`, falling back to `DATABASE_URL` |
 | `pnpm scan:secrets`        | Full-history and tracked working-tree secret scan                                  |
 | `pnpm mainnet:check`       | Fail-closed Base Mainnet read-only configuration and RPC chain-id check            |
+| `pnpm verify:live`         | Live smoke test for both public deployments (read-only, no funds)                  |
 | `pnpm local:e2e`           | Disposable Anvil + PostgreSQL + Next.js API and Playwright acceptance journey      |
 | `pnpm test:postgres`       | PostgreSQL integration suite (requires `KYROX_TEST_DATABASE_URL`)                  |
 | `pnpm test:postgres:local` | Provisions a disposable `/tmp` PostgreSQL cluster and runs `test:postgres`         |
