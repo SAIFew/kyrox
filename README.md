@@ -15,7 +15,7 @@ Unified monorepo for the **KYROX** Base Sepolia testnet platform: consumer web a
 
 **Public preview URL:** <https://kyrox-dun.vercel.app> — Vercel project `kyrox` (root directory `apps/web`, Node 24, pnpm workspace). This is a live web deployment of a **simulated venue**, not a live Base Sepolia trading deployment.
 
-**Base Mainnet read-only project:** the production split is documented in [docs/MAINNET_READ_ONLY_RUNBOOK.md](docs/MAINNET_READ_ONLY_RUNBOOK.md). It deploys from branch `mainnet` with `KYROX_CHAIN_ENV=base-mainnet`, exposes real Base Mainnet balance reads at `/mainnet`, and blocks every write. The testnet project deploys from `main`.
+**Base Mainnet read-only project:** <https://kyrox-mainnet.vercel.app> — Vercel project `kyrox-mainnet`, deployed from branch `mainnet`. It exposes real Base Mainnet balance reads at `/mainnet` and blocks every write. The testnet project deploys from `main`. Full setup, redeploy, and owner-approval details are in [docs/MAINNET_READ_ONLY_RUNBOOK.md](docs/MAINNET_READ_ONLY_RUNBOOK.md).
 
 The consumer application ships with a first-class **simulated preview** mode. It runs without PostgreSQL, a loopback Anvil node, or a deployed exchange, and every price, balance, and fill is labelled `simulated` in the interface.
 
@@ -98,6 +98,7 @@ kyrox/
 │   ├── DEPLOYMENT_READINESS.md
 │   ├── NETWORK_IDENTITY_EVIDENCE.md
 │   ├── MAINNET_READ_ONLY_RUNBOOK.md
+│   ├── MAINNET_DEPLOYMENT_EVIDENCE.md
 │   ├── PLATFORM_OPERATIONS.md
 │   ├── PREVIEW_DEPLOYMENT.md
 │   ├── RELEASE_CHECKLIST.md

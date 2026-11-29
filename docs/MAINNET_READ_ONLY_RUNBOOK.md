@@ -1,6 +1,8 @@
 # Base Mainnet read-only runbook (KYROX)
 
-- **Status:** implemented in code; deployment requires owner action
+- **Status:** live read-only deployment
+- **Live URL:** <https://kyrox-mainnet.vercel.app>
+- **Vercel project:** `kyrox-mainnet` (`prj_WnmCw4FW134ckA8zv81oNJG94qck`)
 - **Chain:** Base Mainnet, chain id `8453` / `0x2105`
 - **Explorer:** <https://basescan.org>
 - **Mode:** read-only. No signer, no transaction preparation, no broadcast.
@@ -9,7 +11,19 @@
 This runbook is the exact procedure for the two-deployment setup: a Base Sepolia
 testnet project for builders and creators, and a Base Mainnet read-only project
 for production reads. Both live in this monorepo. The mainnet project deploys
-from a separate branch so a testnet commit cannot silently promote production.
+from the separate `mainnet` branch so a testnet commit cannot silently promote
+production.
+
+## Current deployment state
+
+| Item                      | Value                                                        |
+| ------------------------- | ------------------------------------------------------------ |
+| Mainnet production URL    | <https://kyrox-mainnet.vercel.app>                           |
+| Mainnet project id        | `prj_WnmCw4FW134ckA8zv81oNJG94qck`                           |
+| Mainnet production branch | `mainnet` (code), manual CLI deploy today                    |
+| Testnet project           | existing `kyrox` project on `main`                           |
+| Deployment protection     | SSO disabled on `kyrox-mainnet`; the read-only URL is public |
+| Git auto-deploy           | not connected; see “Enable push-to-deploy” below             |
 
 ---
 
@@ -67,7 +81,7 @@ Two committed templates exist:
 Copy the relevant template into the Vercel project settings. Never commit a
 filled `.env`.
 
-### Testnet project (`kyrox-testnet`)
+### Testnet project (`kyrox`)
 
 ```dotenv
 KYROX_CHAIN_ENV=base-sepolia
@@ -108,10 +122,10 @@ session so it needs no PostgreSQL.
 Vercel project settings are **not** stored in a file that Git can switch per
 branch. The split is:
 
-- Vercel project **`kyrox-testnet`** → Production branch `main`.
-- Vercel project **`kyrox-mainnet`** → Production branch `mainnet`.
+- Vercel project **`kyrox`** → the existing Base Sepolia testnet deployment on `main`.
+- Vercel project **`kyrox-mainnet`** → the Base Mainnet read-only deployment on `mainnet`.
 
-Both use the same repository root and the same build command. Only the branch
+Both use the same repository, root directory, and build command. Only the branch
 and environment variables differ.
 
 ### Project settings (both)
@@ -125,53 +139,49 @@ and environment variables differ.
 | Output Directory | default (`.next`)                            |
 | Node.js Version  | 24.x                                         |
 
-### Create/point the mainnet project
-
-> **Warning:** from `apps/web`, `npx vercel --prod` deploys to whichever project
-> `.vercel/project.json` currently links. The existing link points at the testnet
-> `kyrox` project. Run `npx vercel link --project kyrox-mainnet` first, or use the
-> Vercel dashboard, before deploying from the `mainnet` branch.
-
-The owner must be signed in to the Vercel team that owns the existing `kyrox`
-project (`team_Ln9rWarqhg9JjA1Z1395FCxZ`). From the repository root:
+The mainnet project was created with these settings and is live. To redeploy the
+current `mainnet` branch manually:
 
 ```bash
-# 1. Ensure the mainnet branch exists and is pushed.
-git branch --list mainnet
-git push -u origin mainnet
-
-# 2. Link this checkout to the new project (interactive; owner session).
-cd apps/web
-npx vercel link --project kyrox-mainnet
-
-# 3. Set the environment variables from deploy/mainnet.env.example.
-#    Do this in the dashboard or with `vercel env add`; never paste secrets into chat/logs.
-
-# 4. Deploy a preview first, verify, then promote.
-npx vercel deploy --yes
-npx vercel deploy --prod --yes
+cd /path/to/kyrox
+npx vercel deploy --prod --yes \
+  --project kyrox-mainnet \
+  --scope tsaifuddin19-9148s-projects
 ```
 
-If the project is created from the Vercel dashboard instead:
+The CLI resolves the project by name, so it does not matter which local
+`.vercel/project.json` link is active. Never run a bare `npx vercel --prod` from
+`apps/web` while it is linked to the testnet project unless you intend to deploy
+testnet.
 
-1. **Add New → Project → Import Git Repository → `SAIFew/kyrox`**.
-2. Name it `kyrox-mainnet`.
-3. Set **Root Directory** to `apps/web`.
-4. Open **Settings → Git → Production Branch** and set it to `mainnet`.
-5. Add the environment variables above to **Production** (and Preview if needed).
-6. Deploy.
+### Enable push-to-deploy (owner action)
 
-Keep the existing `kyrox` project as the testnet project (or rename it
-`kyrox-testnet` after the mainnet project is verified). Do not change its
-Production branch from `main`.
+The `kyrox-mainnet` project is currently deployed by CLI. Automatic deployments
+need a Git connection:
+
+1. In Vercel, open **Account Settings → Authentication → Login Connections** and
+   connect the GitHub account that can access `SAIFew/kyrox`.
+2. Connect the repository to the project:
+
+   ```bash
+   npx vercel git connect https://github.com/SAIFew/kyrox.git \
+     --project kyrox-mainnet \
+     --scope tsaifuddin19-9148s-projects
+   ```
+
+3. Set **Settings → Git → Production Branch** to `mainnet`.
+
+Until that is done, run the manual command above after merging into `mainnet`.
+Do not use a personal Vercel session token in GitHub Actions; the current CLI
+session cannot mint a scoped automation token on this plan.
 
 ### Branch discipline
 
-| Branch           | Purpose                       | Deploys to               |
-| ---------------- | ----------------------------- | ------------------------ |
-| `main`           | Current testnet / shared code | `kyrox-testnet`          |
-| `mainnet`        | Mainnet read-only release     | `kyrox-mainnet`          |
-| feature branches | PR previews                   | preview deployments only |
+| Branch           | Purpose                   | Deploys to      |
+| ---------------- | ------------------------- | --------------- |
+| `main`           | Testnet / shared code     | `kyrox`         |
+| `mainnet`        | Mainnet read-only release | `kyrox-mainnet` |
+| feature branches | PR previews               | preview only    |
 
 Promotion is a PR from `main` into `mainnet` after tests pass. Never merge
 mainnet secrets or a mainnet RPC into `main`.
@@ -179,7 +189,9 @@ mainnet secrets or a mainnet RPC into `main`.
 ### Domains
 
 - Testnet: keep the existing preview URL, or attach `testnet.<domain>`.
-- Mainnet: attach `app.<domain>` or `www.<domain>` only after DNS is verified.
+- Mainnet: the default production URL is <https://kyrox-mainnet.vercel.app>.
+  Attach `app.<domain>` or `www.<domain>` only after DNS is verified, then update
+  `APP_ORIGIN` and `NEXT_PUBLIC_APP_URL` and redeploy.
 
 The repository already documents that `kyrox.io` DNS is misconfigured
 (`docs/PREVIEW_DEPLOYMENT.md`). Fix DNS before claiming a custom domain.
@@ -237,19 +249,19 @@ consent.
 
 ## 5. Handoff checklist mapping
 
-| #   | Handoff step                                           | Status in this repository                                                            |
-| --- | ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| 1   | Separate testnet/mainnet environment configs           | Done: `deploy/testnet.env.example`, `deploy/mainnet.env.example`, chain profiles.    |
-| 2   | Wallet connection and wrong-network handling           | Done: chain-aware wallet switch, Base Mainnet target.                                |
-| 3   | Read ETH and supported token balances on Sepolia       | Existing testnet balances remain; mainnet reads are separate.                        |
-| 4   | Test attribution encoder against documented vectors    | Done: `packages/protocol/test/erc8021.test.ts` matches the exact vector.             |
-| 5   | Send a Sepolia proof transaction with test ETH         | Not performed here; requires a funded Sepolia wallet and owner-approved proof scope. |
-| 6   | Verify attribution with Base tooling                   | Blocked on the official Builder Circle process; encoding is not verification.        |
-| 7   | Audit token addresses, decimals, RPCs, secrets         | Done in code and `pnpm mainnet:check`; owner should re-run before launch.            |
-| 8   | Deploy backend/frontend in mainnet read mode           | Requires Vercel owner action. Config and runbook are ready.                          |
-| 9   | Request owner approval for mainnet gas/assets/proof tx | Not requested; no mainnet write is in scope.                                         |
-| 10  | Enable a single approved mainnet transaction           | Deliberately not implemented. Writes are a hard gate.                                |
-| 11  | Check Builder Circle submission requirements           | Blocked on `bc_...` code and the current dashboard process.                          |
+| #   | Handoff step                                           | Status in this repository                                                                       |
+| --- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| 1   | Separate testnet/mainnet environment configs           | Done: `deploy/testnet.env.example`, `deploy/mainnet.env.example`, chain profiles.               |
+| 2   | Wallet connection and wrong-network handling           | Done: chain-aware wallet switch, Base Mainnet target.                                           |
+| 3   | Read ETH and supported token balances on Sepolia       | Existing testnet balances remain; mainnet reads are separate.                                   |
+| 4   | Test attribution encoder against documented vectors    | Done: `packages/protocol/test/erc8021.test.ts` matches the exact vector.                        |
+| 5   | Send a Sepolia proof transaction with test ETH         | Not performed here; requires a funded Sepolia wallet and owner-approved proof scope.            |
+| 6   | Verify attribution with Base tooling                   | Blocked on the official Builder Circle process; encoding is not verification.                   |
+| 7   | Audit token addresses, decimals, RPCs, secrets         | Done in code, `pnpm mainnet:check`, and `pnpm scan:secrets`; owner should re-run before launch. |
+| 8   | Deploy backend/frontend in mainnet read mode           | Done: <https://kyrox-mainnet.vercel.app>; evidence in `docs/MAINNET_DEPLOYMENT_EVIDENCE.md`.    |
+| 9   | Request owner approval for mainnet gas/assets/proof tx | Not requested; no mainnet write is in scope.                                                    |
+| 10  | Enable a single approved mainnet transaction           | Deliberately not implemented. Writes are a hard gate.                                           |
+| 11  | Check Builder Circle submission requirements           | Blocked on `bc_...` code and the current dashboard process.                                     |
 
 ---
 
