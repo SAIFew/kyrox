@@ -96,8 +96,9 @@ contract KyroxExchange_Test is BaseTest {
         vm.expectRevert(KyroxExchange.ZeroAddress.selector);
         exchange.listAsset(address(0), 60, 1, 1e30);
 
+        TestStock zeroAgeStock = new TestStock("X", "tX", 18, admin);
         vm.expectRevert(KyroxExchange.InvalidMaxSourceAge.selector);
-        exchange.listAsset(address(new TestStock("X", "tX", 18, admin)), 0, 1, 1e30);
+        exchange.listAsset(address(zeroAgeStock), 0, 1, 1e30);
 
         vm.expectRevert(
             abi.encodeWithSelector(
