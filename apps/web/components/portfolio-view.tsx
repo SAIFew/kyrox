@@ -245,7 +245,11 @@ export function PortfolioView() {
           <p>
             {demo
               ? "Continue with the simulated preview account, or prove ownership of a wallet. KYROX never holds keys, and preview balances are off-chain."
-              : `Prove ownership of a wallet on ${environmentLabel(environment)}. KYROX never holds keys, and all assets are testnet-only.`}
+              : `Prove ownership of a wallet on ${environmentLabel(environment)}. KYROX never holds keys.${
+                  environment?.mode === "base-mainnet"
+                    ? " Demo balances stay simulated; real mainnet reads live in the Mainnet console."
+                    : " All demo assets are testnet-only."
+                }`}
           </p>
           <div className="empty-actions">
             <button className="button button-primary" onClick={openAuth}>
@@ -349,6 +353,20 @@ export function PortfolioView() {
           </Link>
         </div>
       </header>
+
+      {environment?.mode === "base-mainnet" && (
+        <div className="callout callout-warn" role="status" aria-live="polite">
+          <InfoIcon size={16} />
+          <p>
+            These balances and fills are <strong>simulated</strong>. This Base Mainnet deployment is
+            read-only. To read real wallet balances, open the{" "}
+            <Link className="text-link" href="/mainnet">
+              Base Mainnet console
+            </Link>
+            .
+          </p>
+        </div>
+      )}
 
       {(error.length > 0 || accountError.length > 0) && (
         <div className="callout callout-danger" role="alert" aria-live="assertive">

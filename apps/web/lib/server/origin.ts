@@ -1,4 +1,4 @@
-export type RuntimeMode = "local-anvil" | "base-sepolia";
+export type RuntimeMode = "local-anvil" | "base-sepolia" | "base-mainnet";
 
 export const LOCAL_DEFAULT_APP_ORIGIN = "http://127.0.0.1:3000";
 
@@ -7,9 +7,9 @@ export class OriginError extends Error {
 }
 
 export function runtimeMode(): RuntimeMode {
-  return (process.env["KYROX_ENVIRONMENT"] ?? "local-anvil").trim() === "base-sepolia"
-    ? "base-sepolia"
-    : "local-anvil";
+  const configured = (process.env["KYROX_ENVIRONMENT"] ?? "local-anvil").trim();
+  if (configured === "base-mainnet") return "base-mainnet";
+  return configured === "base-sepolia" ? "base-sepolia" : "local-anvil";
 }
 
 function isLoopbackHostname(hostname: string): boolean {
@@ -46,7 +46,7 @@ export function canonicalAppOrigin(raw: string | undefined, mode: RuntimeMode): 
   if (url.pathname !== "/" || url.search !== "" || url.hash !== "") {
     throw new OriginError("APP_ORIGIN must not contain a path, query or fragment.");
   }
-  if (mode === "base-sepolia" && url.protocol !== "https:") {
+  if (mode !== "local-anvil" && url.protocol !== "https:") {
     throw new OriginError("APP_ORIGIN must use HTTPS in production.");
   }
   if (mode === "local-anvil" && url.protocol !== "http:" && url.protocol !== "https:") {
@@ -102,8 +102,8 @@ export function appOriginForRequest(req: Request): string {
     const mode = configured.toLowerCase().startsWith("https:") ? "base-sepolia" : runtimeMode();
     return canonicalAppOrigin(configured, mode);
   }
-  if (runtimeMode() === "base-sepolia") {
-    return canonicalAppOrigin(undefined, "base-sepolia");
+  if (runtimeMode() !== "local-anvil") {
+    return canonicalAppOrigin(undefined, runtimeMode());
   }
   const loopback = loopbackRequestOrigin(req);
   if (loopback !== null) return loopback;

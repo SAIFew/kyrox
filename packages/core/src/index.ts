@@ -1,12 +1,33 @@
 export {
   BASE_MAINNET_CHAIN_ID,
+  BASE_MAINNET_CHAIN_ID_HEX,
+  BASE_MAINNET_PROFILE,
+  BASE_MAINNET_PUBLIC_RPC_FALLBACKS,
   BASE_SEPOLIA_CHAIN_ID,
+  BASE_SEPOLIA_CHAIN_ID_HEX,
+  BASE_SEPOLIA_PROFILE,
+  CHAIN_ENVIRONMENTS,
+  CHAIN_PROFILES,
   MAX_TOKEN_DECIMALS,
   PHASE0_STOCK_TOKEN_DECIMALS,
   PRODUCT_CHAIN_ENV,
   TUSDC_DECIMALS,
+  chainProfile,
+  chainProfileForId,
+  isChainEnvironment,
+  parseChainEnvironment,
 } from "./chains.js";
-export type { ChainEnvironment } from "./chains.js";
+export type { ChainEnvironment, ChainProfile } from "./chains.js";
+
+export {
+  BASE_MAINNET_ASSET_CHAIN_ID,
+  BASE_MAINNET_ASSETS,
+  B20_TOKENIZED_STOCKS_STATUS,
+  isVerifiedMainnetAssetAddress,
+  mainnetAsset,
+  mainnetErc20Assets,
+} from "./mainnet-assets.js";
+export type { MainnetAsset, MainnetAssetKind } from "./mainnet-assets.js";
 export { assertSafeDecimals, fromBaseUnits, toBaseUnits, TokenAmountError } from "./units.js";
 
 export {

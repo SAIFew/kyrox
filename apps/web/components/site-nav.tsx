@@ -29,6 +29,7 @@ const PRIMARY = [
 
 const SECONDARY = [
   { href: "/assistant", label: "Ask KYROX" },
+  { href: "/mainnet", label: "Base Mainnet · read-only" },
   { href: "/status", label: "System status" },
   { href: "/developers", label: "Agent bridge (MCP)" },
   { href: "/legal", label: "Risk & terms" },

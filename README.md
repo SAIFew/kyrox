@@ -2,17 +2,20 @@
 
 Unified monorepo for the **KYROX** Base Sepolia testnet platform: consumer web application, static marketing website, deterministic TypeScript quote and policy core, price ingestion and trade-intent services, Foundry smart contracts, Python Model Context Protocol (MCP) server, and standalone Remotion media projects.
 
-> **Current Status (Base Sepolia Testnet Only — `chainId: 84532`):**
+> **Current Status (Base Sepolia testnet + Base Mainnet read-only):**
 >
 > - **TypeScript Application & Foundry Contracts:** Phase 1 complete locally; current Foundry suite has `95` passing tests. The current working tree passes `493` Vitest tests with `23` environment-gated skips, plus `11` PostgreSQL integration tests and local runtime smoke checks. Release still requires the live Sepolia deployment and checklist in [RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md). No Base Sepolia contract deployment and no live price publication exist yet (`deployments/base-sepolia.json` is `"status": "unpopulated"`).
+> - **Base Mainnet read-only release:** chain `8453`, real JSON-RPC wallet balances at `/mainnet`, and an ERC-8021 schema-0 encoder. No signer, transaction preparation, approval, swap, or broadcast path exists; `MAINNET_WRITES_ENABLED` must stay `false` and setting it `true` is a startup error. Two Vercel projects deploy from `main` (testnet) and `mainnet` (read-only). See [docs/MAINNET_READ_ONLY_RUNBOOK.md](docs/MAINNET_READ_ONLY_RUNBOOK.md).
 > - **Python MCP Server (`services/mcp-server`):** `v0.1.0` complete (`7` registered STDIO MCP tools, deterministic 50-token transfer policy gate, fail-closed redacted JSONL audit logging, installable wheel/sdist, and `407` automated pytest tests passing in the locked local environment).
-> - **Non-Custodial Boundary:** Testnet and local mock/Anvil fixtures only. No component holds private keys, signs transactions, broadcasts transactions, or supports real-money trading.
+> - **Non-Custodial Boundary:** Testnet and local mock/Anvil fixtures only for writes. No component holds private keys, signs transactions, broadcasts transactions, or supports real-money trading.
 
 ---
 
 ## Public Preview (deployed)
 
 **Public preview URL:** <https://kyrox-dun.vercel.app> — Vercel project `kyrox` (root directory `apps/web`, Node 24, pnpm workspace). This is a live web deployment of a **simulated venue**, not a live Base Sepolia trading deployment.
+
+**Base Mainnet read-only project:** <https://kyrox-mainnet.vercel.app> — Vercel project `kyrox-mainnet`, deployed from branch `mainnet`. It exposes real Base Mainnet balance reads at `/mainnet` and blocks every write. The testnet project deploys from `main`. Full setup, redeploy, and owner-approval details are in [docs/MAINNET_READ_ONLY_RUNBOOK.md](docs/MAINNET_READ_ONLY_RUNBOOK.md).
 
 The consumer application ships with a first-class **simulated preview** mode. It runs without PostgreSQL, a loopback Anvil node, or a deployed exchange, and every price, balance, and fill is labelled `simulated` in the interface.
 
@@ -85,6 +88,7 @@ kyrox/
 │   ├── kyrox-product-film/     Remotion product launch film & Phase 0 completion film
 │   └── kyrox-motion/           Remotion explainer ("Inside One MCP Tool Call")
 ├── deployments/
+│   ├── base-mainnet.json       Base Mainnet read-only manifest (no contracts, no signer)
 │   └── base-sepolia.json       Base Sepolia deployment manifest (intentionally unpopulated)
 ├── scripts/                    Deployment dry-run, verification, local bootstrap, Postgres/Anvil & secret scan scripts
 ├── docs/
@@ -93,6 +97,8 @@ kyrox/
 │   ├── BASE_SEPOLIA_DEPLOYMENT_RUNBOOK.md
 │   ├── DEPLOYMENT_READINESS.md
 │   ├── NETWORK_IDENTITY_EVIDENCE.md
+│   ├── MAINNET_READ_ONLY_RUNBOOK.md
+│   ├── MAINNET_DEPLOYMENT_EVIDENCE.md
 │   ├── PLATFORM_OPERATIONS.md
 │   ├── PREVIEW_DEPLOYMENT.md
 │   ├── RELEASE_CHECKLIST.md
@@ -194,6 +200,7 @@ cp .env.example .env.local
 | `pnpm check`               | Run lint, format check, typecheck, test, web build, and marketing build            |
 | `pnpm migrate`             | Apply Drizzle migrations via `DIRECT_DATABASE_URL`, falling back to `DATABASE_URL` |
 | `pnpm scan:secrets`        | Full-history and tracked working-tree secret scan                                  |
+| `pnpm mainnet:check`       | Fail-closed Base Mainnet read-only configuration and RPC chain-id check            |
 | `pnpm local:e2e`           | Disposable Anvil + PostgreSQL + Next.js API and Playwright acceptance journey      |
 | `pnpm test:postgres`       | PostgreSQL integration suite (requires `KYROX_TEST_DATABASE_URL`)                  |
 | `pnpm test:postgres:local` | Provisions a disposable `/tmp` PostgreSQL cluster and runs `test:postgres`         |
@@ -267,7 +274,8 @@ handling, quests/referrals, policy bounds, analytics and deletion.
 
 ## Environment Configuration
 
-- **Root [.env.example](.env.example):** Configures `@kyrox/web`, `@kyrox/db`, `@kyrox/price`, `@kyrox/trade-intent`, observability, and Base Sepolia deployment verification scripts (`KYROX_ENVIRONMENT`, `APP_ORIGIN`, `KYROX_MARKET_SESSION_MODE`, `BASE_SEPOLIA_RPC_URL`, `BASE_MAINNET_RPC_URL`, `DATABASE_URL`, `DIRECT_DATABASE_URL`, `AUTH_SECRET`, `PRICE_*`, `SEPOLIA_*`).
+- **Chain profiles:** [deploy/testnet.env.example](deploy/testnet.env.example) for the Base Sepolia project and [deploy/mainnet.env.example](deploy/mainnet.env.example) for the Base Mainnet read-only project. See [docs/MAINNET_READ_ONLY_RUNBOOK.md](docs/MAINNET_READ_ONLY_RUNBOOK.md).
+- **Root [.env.example](.env.example):** Configures `@kyrox/web`, `@kyrox/db`, `@kyrox/price`, `@kyrox/trade-intent`, observability, and Base Sepolia deployment verification scripts (`KYROX_ENVIRONMENT`, `KYROX_CHAIN_ENV`, `APP_ORIGIN`, `KYROX_MARKET_SESSION_MODE`, `BASE_SEPOLIA_RPC_URL`, `BASE_MAINNET_RPC_URL`, `MAINNET_READS_ENABLED`, `MAINNET_WRITES_ENABLED`, `DATABASE_URL`, `DIRECT_DATABASE_URL`, `AUTH_SECRET`, `PRICE_*`, `SEPOLIA_*`).
 - **Canonical origin (`APP_ORIGIN`):** Required in live Base Sepolia mode and must be a bare HTTPS origin with no path, query, fragment, or credentials. It defines the SIWE host/URI and the exact set of accepted mutation `Origin` headers. `NEXT_PUBLIC_APP_URL` is used only as a migration fallback; local loopback origins may omit `Origin` for non-browser API clients. Preview mode without either variable falls back to the request origin so the simulated venue still works without a database or RPC.
 - **Health and readiness:** `/api/healthz` is a dependency-free liveness check. `/api/readyz` returns `200` only when the signed-session secret is valid in preview mode, or when the shared PostgreSQL pool answers a bounded `SELECT 1` in live mode; failures return a generic `503` with no secrets, SQL, URLs, or driver text. The richer `/api/health` and `/api/status` probes remain available for operators.
 - **Python MCP [services/mcp-server/.env.example](services/mcp-server/.env.example):** Configures `kyrox-mcp` (`BASE_RPC_URL`, `BASE_RPC_TIMEOUT`, `KYROX_STOCKS_FILE`, `KYROX_MAX_TOKEN_AMOUNT`, `KYROX_APPROVED_TICKERS`, `KYROX_ALLOWED_RECIPIENTS`, `KYROX_INTENT_TTL_SECONDS`, `KYROX_LOG_*`).
@@ -298,6 +306,7 @@ handling, quests/referrals, policy bounds, analytics and deletion.
 | [0009](docs/adr/0009-price-ingestion-and-intent-binding.md)             | Price ingestion worker, sequencer gate, and trade intent binding                                                              |
 | [0010](docs/adr/0010-deployment-proposal-and-verification.md)           | Multi-RPC chain identity proof, deployment proposal, and activation gates                                                     |
 | [0011](docs/adr/0011-unified-monorepo-and-policy-surface-separation.md) | Unified monorepo layout, policy surface separation, and shared invariant drift tests                                          |
+| [0012](docs/adr/0012-base-mainnet-read-only-release.md)                 | Base Mainnet read-only release and two-project Vercel deployment split                                                        |
 
 ---
 
@@ -333,6 +342,7 @@ Root ESLint and Prettier gates cover product source in `apps/`, `packages/`, `se
 ## What Is Not Implemented Yet
 
 - Base Sepolia contract deployment, live price publication, an exchange-market calendar, or CDP embedded wallets.
+- Base Mainnet writes. The mainnet release is read-only by design; enabling a single approved transaction requires a new ADR, a reviewed signer path, and written owner approval.
 - Durable event indexer (`services/indexer`, Phase 2) and consumer agent tools (`services/agent`, Phase 4); both remain scaffolds.
 - Production-grade distributed rate limiting (currently in-memory), trusted-proxy handling, and MFA/admin UI.
 - Remote HTTP/SSE transport for `services/mcp-server` (currently local STDIO only).

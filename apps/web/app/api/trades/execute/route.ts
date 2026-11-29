@@ -1,3 +1,4 @@
+import { isBaseMainnetDeployment } from "@/lib/chain-env";
 import { isDemoMode } from "@/lib/demo/mode";
 import { DemoQuoteError, executeDemoQuote } from "@/lib/demo/quote";
 import { demoActivity, demoPortfolio, readDemoSession, writeDemoSession } from "@/lib/demo/session";
@@ -18,6 +19,14 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const correlationId = requestId();
   try {
+    if (isBaseMainnetDeployment()) {
+      return error(
+        "Base Mainnet is read-only in this release. No transaction is prepared, signed, or broadcast.",
+        403,
+        "mainnet_read_only",
+        correlationId,
+      );
+    }
     if (!evaluateSameOrigin(req).allowed) {
       return error("Cross-origin request rejected.", 403, "origin", correlationId);
     }

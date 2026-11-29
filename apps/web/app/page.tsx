@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { HeroMarket, LandingMarkets } from "../components/live-markets";
+import { MainnetBanner } from "../components/mainnet-banner";
 import {
   LandingEnvironmentDisclosure,
   LandingNetworkLabel,
@@ -66,6 +67,7 @@ const PILLARS = [
 export default function HomePage() {
   return (
     <>
+      <MainnetBanner />
       <section className="hero-section">
         <div className="page-width hero-layout">
           <div className="hero-copy">

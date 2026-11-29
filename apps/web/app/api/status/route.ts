@@ -4,6 +4,7 @@ import { createPublicClient, http } from "viem";
 import { createDatabase, pricePublications } from "@kyrox/db";
 import { DrizzleObservationStore } from "@kyrox/price";
 
+import { isBaseMainnetDeployment } from "@/lib/chain-env";
 import { isDemoMode } from "@/lib/demo/mode";
 import { environmentInfo } from "@/lib/server/session";
 import {
@@ -13,6 +14,7 @@ import {
   type RuntimeEnvironment,
 } from "@/lib/server/env";
 import { EXCHANGE_VIEWS_ABI } from "@/lib/server/chain";
+import { mainnetReadsEnabled, probeMainnetRpc } from "@/lib/server/mainnet";
 import { json, routeError } from "@/lib/server/http";
 import { isReadyForTraffic } from "./readiness.js";
 
@@ -216,6 +218,8 @@ async function probeDatabase(env: RuntimeEnvironment, now: number): Promise<Data
 }
 
 async function probeContracts(env: RuntimeEnvironment): Promise<StatusCheck> {
+  const chainLabel: string =
+    env.mode === "local-anvil" ? "Base Sepolia (local Anvil) contracts" : "Base Sepolia contracts";
   try {
     const client = createPublicClient({
       chain: {
@@ -246,7 +250,7 @@ async function probeContracts(env: RuntimeEnvironment): Promise<StatusCheck> {
     if (chainId !== env.manifest.chainId) {
       return check(
         "contracts",
-        "Base Sepolia contracts",
+        chainLabel,
         "unavailable",
         `RPC chain ${chainId} does not match manifest chain ${env.manifest.chainId}.`,
       );
@@ -257,14 +261,14 @@ async function probeContracts(env: RuntimeEnvironment): Promise<StatusCheck> {
     if (missing.length > 0) {
       return check(
         "contracts",
-        "Base Sepolia contracts",
+        chainLabel,
         "unavailable",
         `No runtime bytecode was found for: ${missing.map((contract) => contract.name).join(", ")}.`,
       );
     }
     return check(
       "contracts",
-      "Base Sepolia contracts",
+      chainLabel,
       paused ? "degraded" : "operational",
       paused
         ? "Chain, bytecode, and pause state were read; the exchange is paused."
@@ -273,7 +277,7 @@ async function probeContracts(env: RuntimeEnvironment): Promise<StatusCheck> {
   } catch {
     return check(
       "contracts",
-      "Base Sepolia contracts",
+      chainLabel,
       "unavailable",
       "Bounded RPC chain, bytecode, or pause probe failed.",
     );
@@ -285,10 +289,110 @@ export async function GET() {
   try {
     const demo = isDemoMode();
     if (demo) {
+      const info = environmentInfo();
+      if (isBaseMainnetDeployment() || info.mode === "base-mainnet") {
+        const checks: StatusCheck[] = [
+          check(
+            "web",
+            "Consumer application",
+            "operational",
+            "Next.js application is serving the product surface.",
+          ),
+          check(
+            "chain",
+            "Base Mainnet identity",
+            "operational",
+            "Chain 8453 / 0x2105 is configured with basescan.org and a server-side RPC.",
+          ),
+          check(
+            "writes",
+            "Mainnet writes",
+            "not-configured",
+            "Writes are disabled by design. No signer or broadcast path is configured.",
+          ),
+          check(
+            "contracts",
+            "KYROX mainnet contracts",
+            "not-deployed",
+            "No KYROX exchange or token suite is deployed on Base Mainnet.",
+          ),
+          check(
+            "markets",
+            "Reference market data",
+            "simulated",
+            "Deterministic simulated reference observations. No mainnet oracle is presented as live.",
+          ),
+          check(
+            "database",
+            "Database & session store",
+            "not-configured",
+            "Read-only mainnet sessions use signed HttpOnly cookies. No PostgreSQL is attached.",
+          ),
+        ];
+        if (mainnetReadsEnabled()) {
+          try {
+            const probe = await probeMainnetRpc();
+            checks.push(
+              check(
+                "mainnet-rpc",
+                "Base Mainnet RPC",
+                "operational",
+                `Chain ${probe.chainId} answered at block ${probe.blockNumber.toString()}.`,
+              ),
+            );
+          } catch {
+            checks.push(
+              check(
+                "mainnet-rpc",
+                "Base Mainnet RPC",
+                "unavailable",
+                "The bounded chain-id and block probe failed.",
+              ),
+            );
+          }
+        } else {
+          checks.push(
+            check(
+              "mainnet-rpc",
+              "Base Mainnet RPC",
+              "not-configured",
+              "Mainnet reads are disabled (MAINNET_READS_ENABLED is not true).",
+            ),
+          );
+        }
+        checks.push(
+          check(
+            "agent",
+            "Agent bridge (MCP)",
+            "operational",
+            "Read-only preview market, quote, and status tools are advertised.",
+          ),
+          check(
+            "indexer",
+            "Event indexer",
+            "not-running",
+            "No durable event indexer runs in this environment.",
+          ),
+          check(
+            "publication",
+            "Price publication",
+            "not-configured",
+            "No mainnet price publication worker runs in this release.",
+          ),
+        );
+        return json({
+          ok: true,
+          generatedAt: new Date(now * 1_000).toISOString(),
+          environment: info,
+          checks,
+          disclaimer:
+            "Base Mainnet read-only release. Real balances are read over JSON-RPC; market data, demo balances, and fills are simulated. No transaction is prepared, signed, or broadcast.",
+        });
+      }
       return json({
         ok: true,
         generatedAt: new Date(now * 1_000).toISOString(),
-        environment: environmentInfo(),
+        environment: info,
         checks: [
           check(
             "web",

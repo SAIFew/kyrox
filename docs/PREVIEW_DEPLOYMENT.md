@@ -2,6 +2,8 @@
 
 ## Public preview deployment (simulated venue)
 
+> **Mainnet split:** the live Base Mainnet read-only project is <https://kyrox-mainnet.vercel.app> (branch `mainnet`) and is documented in [MAINNET_READ_ONLY_RUNBOOK.md](MAINNET_READ_ONLY_RUNBOOK.md). This preview remains the Base Sepolia testnet project.
+
 | Item               | Value                                        |
 | ------------------ | -------------------------------------------- |
 | Public preview URL | <https://kyrox-dun.vercel.app>               |

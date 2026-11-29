@@ -681,8 +681,9 @@ export function TradePanel({
                 <div className="callout callout-warn compact">
                   <InfoIcon size={15} />
                   <p>
-                    Simulated reference price with testnet settlement. The price is not a live
-                    market quote.
+                    {environment?.mode === "base-mainnet"
+                      ? "Simulated reference price with no settlement path. This Base Mainnet deployment is read-only."
+                      : "Simulated reference price with testnet settlement. The price is not a live market quote."}
                   </p>
                 </div>
               )}

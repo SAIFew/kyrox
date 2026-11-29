@@ -22,6 +22,12 @@ export const BASE_SEPOLIA_RPC_URL = "https://sepolia.base.org";
 export const BASE_SEPOLIA_EXPLORER = "https://sepolia.basescan.org";
 export const CHAIN_ID_HEX = "0x14a34";
 
+export const BASE_MAINNET_CHAIN_ID = 8_453;
+export const BASE_MAINNET_CHAIN_NAME = "Base Mainnet";
+export const BASE_MAINNET_RPC_URL = "https://mainnet.base.org";
+export const BASE_MAINNET_EXPLORER = "https://basescan.org";
+export const BASE_MAINNET_CHAIN_ID_HEX = "0x2105";
+
 export interface WalletNetwork {
   readonly chainId: number;
   readonly chainName: string;
@@ -39,6 +45,14 @@ export const BASE_SEPOLIA_NETWORK: WalletNetwork = {
   chainName: BASE_SEPOLIA_CHAIN_NAME,
   rpcUrl: BASE_SEPOLIA_RPC_URL,
   explorerUrl: BASE_SEPOLIA_EXPLORER,
+  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+};
+
+export const BASE_MAINNET_NETWORK: WalletNetwork = {
+  chainId: BASE_MAINNET_CHAIN_ID,
+  chainName: BASE_MAINNET_CHAIN_NAME,
+  rpcUrl: BASE_MAINNET_RPC_URL,
+  explorerUrl: BASE_MAINNET_EXPLORER,
   nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
 };
 
@@ -71,11 +85,14 @@ export function resolveWalletNetwork(
 ): WalletNetwork {
   const source = environment as EnvironmentWithWalletFields | null | undefined;
   const walletNetwork = record(source?.walletNetwork);
+  const fallbackChainId =
+    source?.chainId === BASE_MAINNET_CHAIN_ID ? BASE_MAINNET_CHAIN_ID : BASE_SEPOLIA_CHAIN_ID;
   const chainId =
     positiveInteger(walletNetwork?.["chainId"]) ??
     positiveInteger(source?.chainId) ??
-    BASE_SEPOLIA_CHAIN_ID;
+    fallbackChainId;
   const local = environment?.mode === "local-anvil";
+  const mainnet = chainId === BASE_MAINNET_CHAIN_ID;
   const currency = record(walletNetwork?.["nativeCurrency"]);
   const currencyDecimals = positiveInteger(currency?.["decimals"]);
 
@@ -86,15 +103,19 @@ export function resolveWalletNetwork(
       nonEmptyString(walletNetwork?.["name"]) ??
       nonEmptyString(walletNetwork?.["chainName"]) ??
       nonEmptyString(environment?.chainName) ??
-      (local ? "Base Sepolia (local Anvil)" : BASE_SEPOLIA_CHAIN_NAME),
+      (local
+        ? "Base Sepolia (local Anvil)"
+        : mainnet
+          ? BASE_MAINNET_CHAIN_NAME
+          : BASE_SEPOLIA_CHAIN_NAME),
     rpcUrl:
       nonEmptyString(source?.walletRpcUrl) ??
       nonEmptyString(walletNetwork?.["rpcUrl"]) ??
-      BASE_SEPOLIA_RPC_URL,
+      (mainnet ? BASE_MAINNET_RPC_URL : BASE_SEPOLIA_RPC_URL),
     explorerUrl:
       nonEmptyString(walletNetwork?.["explorerUrl"]) ??
       nonEmptyString(walletNetwork?.["blockExplorerUrl"]) ??
-      (local ? null : BASE_SEPOLIA_EXPLORER),
+      (local ? null : mainnet ? BASE_MAINNET_EXPLORER : BASE_SEPOLIA_EXPLORER),
     nativeCurrency: {
       name: nonEmptyString(currency?.["name"]) ?? "Ether",
       symbol: nonEmptyString(currency?.["symbol"]) ?? "ETH",
@@ -112,6 +133,10 @@ export function provider(): EthereumProvider {
 
 export function isBaseSepolia(chainId: number | null | undefined): boolean {
   return chainId === BASE_SEPOLIA_CHAIN_ID;
+}
+
+export function isBaseMainnet(chainId: number | null | undefined): boolean {
+  return chainId === BASE_MAINNET_CHAIN_ID;
 }
 
 export function isWalletNetwork(

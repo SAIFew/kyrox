@@ -273,6 +273,11 @@ export function MarketDetailView({ symbol }: { symbol: string }) {
               {environment?.mode === "base-sepolia" && (
                 <li>Settlement is limited to Base Sepolia testnet contracts.</li>
               )}
+              {environment?.mode === "base-mainnet" && (
+                <li>
+                  This Base Mainnet deployment is read-only; no settlement transaction is available.
+                </li>
+              )}
             </ul>
           </section>
         </div>

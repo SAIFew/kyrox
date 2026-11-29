@@ -24,6 +24,15 @@ export function isDemoEnvironment(environment: EnvironmentInfo | null | undefine
   return environment?.mode === "demo";
 }
 
+export function isReadOnlyEnvironment(environment: EnvironmentInfo | null | undefined): boolean {
+  return (
+    environment?.readOnly === true ||
+    environment?.mode === "base-mainnet" ||
+    environment?.mode === "demo" ||
+    environment?.mode === "local-anvil"
+  );
+}
+
 export function environmentShortLabel(environment: EnvironmentInfo | null | undefined): string {
   switch (environment?.mode) {
     case "demo":
@@ -32,6 +41,8 @@ export function environmentShortLabel(environment: EnvironmentInfo | null | unde
       return "Anvil · testnet";
     case "base-sepolia":
       return "Base Sepolia";
+    case "base-mainnet":
+      return "Base Mainnet · read-only";
     default:
       return environment === null || environment === undefined
         ? "Checking environment"
@@ -47,6 +58,8 @@ export function environmentLabel(environment: EnvironmentInfo | null | undefined
       return `${environment.chainName} · simulated testnet`;
     case "base-sepolia":
       return `${environment.chainName} testnet`;
+    case "base-mainnet":
+      return `${environment.chainName} · read-only release`;
     default:
       return environmentShortLabel(environment);
   }
@@ -67,6 +80,12 @@ export function environmentDisclosure(environment: EnvironmentInfo | null | unde
       return `Base Sepolia testnet: contracts are not deployed in this environment, so on-chain settlement is unavailable.${
         environment.pricePublication === "simulated" ? " Reference prices are simulated." : ""
       }`;
+    case "base-mainnet":
+      return `Base Mainnet read-only release: real wallet balances can be read from chain ${
+        environment.chainId
+      }, while market data and demo balances remain simulated. No transaction is prepared, signed, or broadcast${
+        environment.mainnetReads === true ? "." : "; mainnet reads are disabled on this deployment."
+      }`;
     default:
       return "Checking the environment. Simulation and testnet qualifications appear with each observation.";
   }
@@ -82,6 +101,10 @@ export function priceSourceLabel(environment: EnvironmentInfo | null | undefined
       return environment.pricePublication === "simulated"
         ? "simulated reference feed"
         : "configured reference feed";
+    case "base-mainnet":
+      return environment.pricePublication === "simulated"
+        ? "simulated reference feed · read-only"
+        : "configured reference feed · read-only";
     default:
       return "reference feed · checking";
   }
@@ -99,11 +122,11 @@ export function observationBadge(
 export function contractsLabel(environment: EnvironmentInfo | null | undefined): string {
   switch (environment?.contracts) {
     case "deployed":
-      return "deployed · testnet";
+      return environment.mode === "base-mainnet" ? "deployed · mainnet" : "deployed · testnet";
     case "local":
       return "local contracts only";
     case "not-deployed":
-      return "not deployed";
+      return environment?.mode === "base-mainnet" ? "not deployed on mainnet" : "not deployed";
     default:
       return "checking";
   }
@@ -111,6 +134,7 @@ export function contractsLabel(environment: EnvironmentInfo | null | undefined):
 
 export function balanceQualification(environment: EnvironmentInfo | null | undefined): string {
   if (environment === null || environment === undefined) return "balance environment unavailable";
+  if (environment.mode === "base-mainnet") return "simulated balances · mainnet read-only";
   return environment.simulated ? "simulated balances" : "testnet balances";
 }
 
@@ -118,6 +142,8 @@ export function transactionExplorerUrl(
   environment: EnvironmentInfo | null | undefined,
   txHash: string,
 ): string | null {
-  if (environment?.mode !== "base-sepolia" || !/^0x[a-fA-F0-9]{64}$/.test(txHash)) return null;
+  if (!/^0x[a-fA-F0-9]{64}$/.test(txHash)) return null;
+  if (environment?.mode === "base-mainnet") return `https://basescan.org/tx/${txHash}`;
+  if (environment?.mode !== "base-sepolia") return null;
   return `https://sepolia.basescan.org/tx/${txHash}`;
 }
