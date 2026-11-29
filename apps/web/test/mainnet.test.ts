@@ -130,3 +130,54 @@ describe("mainnet reads guard", () => {
     await expect(readMainnetBalances("0x1234")).rejects.toThrow(/valid 0x-prefixed/);
   });
 });
+
+describe("mainnet route guards", () => {
+  const routes = [
+    "../app/api/trades/prepare/route.js",
+    "../app/api/trades/execute/route.js",
+    "../app/api/trades/submitted/route.js",
+    "../app/api/trades/basket/route.js",
+  ] as const;
+
+  it.each(routes)("returns 403 mainnet_read_only from %s", async (path) => {
+    vi.stubEnv("KYROX_CHAIN_ENV", "base-mainnet");
+    const route = (await import(path)) as {
+      POST: (request: Request) => Promise<Response>;
+    };
+    const response = await route.POST(
+      new Request("https://kyrox.example/api/trades", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://kyrox.example" },
+        body: "{}",
+      }),
+    );
+    expect(response.status).toBe(403);
+    const payload = (await response.json()) as { code?: string };
+    expect(payload.code).toBe("mainnet_read_only");
+  });
+});
+
+describe("mainnet balances route", () => {
+  it("returns 503 when reads are disabled", async () => {
+    vi.stubEnv("MAINNET_READS_ENABLED", "false");
+    const route = (await import("../app/api/mainnet/balances/route.js")) as {
+      GET: (request: Request) => Promise<Response>;
+    };
+    const response = await route.GET(
+      new Request(`https://kyrox.example/api/mainnet/balances?address=${ADDRESS}`),
+    );
+    expect(response.status).toBe(503);
+    const payload = (await response.json()) as { code?: string };
+    expect(payload.code).toBe("mainnet_reads_disabled");
+  });
+
+  it("returns 400 without an address", async () => {
+    const route = (await import("../app/api/mainnet/balances/route.js")) as {
+      GET: (request: Request) => Promise<Response>;
+    };
+    const response = await route.GET(new Request("https://kyrox.example/api/mainnet/balances"));
+    expect(response.status).toBe(400);
+    const payload = (await response.json()) as { code?: string };
+    expect(payload.code).toBe("invalid_address");
+  });
+});
