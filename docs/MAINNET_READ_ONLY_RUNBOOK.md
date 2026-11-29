@@ -127,6 +127,11 @@ and environment variables differ.
 
 ### Create/point the mainnet project
 
+> **Warning:** from `apps/web`, `npx vercel --prod` deploys to whichever project
+> `.vercel/project.json` currently links. The existing link points at the testnet
+> `kyrox` project. Run `npx vercel link --project kyrox-mainnet` first, or use the
+> Vercel dashboard, before deploying from the `mainnet` branch.
+
 The owner must be signed in to the Vercel team that owns the existing `kyrox`
 project (`team_Ln9rWarqhg9JjA1Z1395FCxZ`). From the repository root:
 
