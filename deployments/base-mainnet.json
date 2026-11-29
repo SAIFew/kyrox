@@ -1,0 +1,31 @@
+{
+  "environment": "base-mainnet",
+  "chain": "base-mainnet",
+  "chainId": 8453,
+  "chainIdHex": "0x2105",
+  "status": "read-only",
+  "writesEnabled": false,
+  "signerConfigured": false,
+  "contracts": {},
+  "assets": {},
+  "rpc": {
+    "serverSideOnly": true,
+    "primaryConfiguredBy": "BASE_MAINNET_RPC_URL",
+    "publicFallbacks": [
+      "https://mainnet.base.org",
+      "https://base.llamarpc.com",
+      "https://base-rpc.publicnode.com",
+      "https://1rpc.io/base",
+      "https://developer-access-mainnet.base.org"
+    ]
+  },
+  "explorer": "https://basescan.org",
+  "notes": [
+    "Read-only production release. No KYROX contract is deployed on Base Mainnet.",
+    "MAINNET_WRITES_ENABLED must remain false; the application refuses to start otherwise.",
+    "No private key, seed phrase, or funded wallet is configured for this manifest.",
+    "Balance reads use verified ERC-20 addresses and on-chain decimals checks.",
+    "B20 tokenized stocks are not integrated; issuer addresses, decimals, multipliers and price sources are unverified.",
+    "Builder attribution encoding is not verification. Builder Circle status is confirmed separately."
+  ]
+}

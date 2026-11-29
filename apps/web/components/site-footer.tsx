@@ -31,6 +31,7 @@ export function SiteFooter() {
             <Link href="/assistant">Ask KYROX</Link>
             <Link href="/activity">Activity</Link>
             <Link href="/developers">Developers</Link>
+            <Link href="/mainnet">Base Mainnet</Link>
           </div>
           <div>
             <h4>Protocol</h4>
@@ -56,10 +57,13 @@ export function SiteFooter() {
       <div className="footer-legal">
         <p role="status" aria-live="polite">
           <strong>{environmentShortLabel(environment)}.</strong>{" "}
-          {environmentDisclosure(environment)} Testnet assets have no real-world or cash value.
+          {environmentDisclosure(environment)}{" "}
+          {environment?.mode === "base-mainnet"
+            ? "Mainnet reads are real; market data, demo balances, and fills remain simulated, and no real asset moves."
+            : "Testnet assets have no real-world or cash value."}{" "}
           Nothing on this site is investment advice, an offer, or a solicitation.
         </p>
-        <span>© {new Date().getFullYear()} KYROX · No real funds</span>
+        <span>© {new Date().getFullYear()} KYROX · No real funds without owner approval</span>
       </div>
     </footer>
   );

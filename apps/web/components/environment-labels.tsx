@@ -25,11 +25,13 @@ export function LandingNetworkLabel() {
   const { environment } = useAccount();
   return (
     <span>
-      {environment?.mode === "demo"
-        ? "Demo workflow · Base Sepolia labels"
-        : environment === null
-          ? "Built for testnet"
-          : `Built for ${environment.chainName} testnet`}
+      {environment?.mode === "base-mainnet"
+        ? "Base Mainnet · read-only release"
+        : environment?.mode === "demo"
+          ? "Demo workflow · Base Sepolia labels"
+          : environment === null
+            ? "Built for Base"
+            : `Built for ${environment.chainName}${environment.mode === "base-sepolia" ? " testnet" : ""}`}
     </span>
   );
 }
@@ -56,7 +58,11 @@ export function LandingStatusGrid() {
     ["Deterministic quote engine", "Implemented", "ok"],
     ["Agent bridge (MCP)", "Read-only", "ok"],
     [`${environment?.chainName ?? "Testnet"} contracts`, contractsLabel(environment), contractTone],
-    ["Mainnet trading", "Not available", "off"],
+    [
+      "Mainnet trading",
+      environment?.mode === "base-mainnet" ? "Read-only · writes disabled" : "Not available",
+      "off",
+    ],
   ];
   return (
     <div className="status-grid">

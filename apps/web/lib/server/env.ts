@@ -34,6 +34,11 @@ function required(value: string | undefined, name: string): string {
  */
 export function loadEnvironment(): RuntimeEnvironment {
   const rawMode = (process.env["KYROX_ENVIRONMENT"] ?? "local-anvil").trim();
+  if (rawMode === "base-mainnet") {
+    throw new EnvironmentError(
+      "Base Mainnet is read-only in this release. Run it with KYROX_DEMO_MODE=1, KYROX_CHAIN_ENV=base-mainnet and MAINNET_READS_ENABLED; do not open a database-backed write environment.",
+    );
+  }
   if (rawMode !== "local-anvil" && rawMode !== "base-sepolia") {
     throw new EnvironmentError(`Unsupported KYROX_ENVIRONMENT: ${rawMode}`);
   }

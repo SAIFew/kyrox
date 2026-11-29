@@ -89,3 +89,17 @@ export {
 } from "./chain-identity.js";
 export type { ChainIdentityEvidence, ChainIdentityProvider } from "./chain-identity.js";
 export { createViemChainIdentityProvider } from "./chain-identity-viem.js";
+
+export {
+  BUILDER_CODE_PATTERN,
+  BuilderAttributionError,
+  ERC8021_MARKER,
+  ERC8021_SCHEMA_0,
+  MAX_BUILDER_CODE_BYTES,
+  decodeSuffix,
+  encodeProof as encodeBuilderProof,
+  encodeSuffix as encodeBuilderSuffix,
+  isEncodedBuilderSuffix,
+  toHex as bytesToHex,
+} from "./erc8021.js";
+export type { DecodedBuilderSuffix } from "./erc8021.js";

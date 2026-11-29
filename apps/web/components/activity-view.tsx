@@ -280,7 +280,9 @@ export function ActivityView() {
               ? "Demo fills are simulated and recorded off-chain. No blockchain transaction exists."
               : environment?.mode === "local-anvil"
                 ? "Local Anvil transactions use local testnet contracts; prices and balances are simulated."
-                : "Base Sepolia testnet intents are tracked from submission through verification."}
+                : environment?.mode === "base-mainnet"
+                  ? "This Base Mainnet deployment is read-only. No transaction history is created on mainnet."
+                  : "Base Sepolia testnet intents are tracked from submission through verification."}
           </p>
         </div>
         <div className="page-head-meta">

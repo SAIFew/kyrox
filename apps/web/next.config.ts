@@ -13,7 +13,11 @@ const nextConfig: NextConfig = {
   // the repository root and include only the two approved manifest files.
   outputFileTracingRoot: repositoryRoot,
   outputFileTracingIncludes: {
-    "/*": ["../../deployments/base-sepolia.json", "../../deployments/local-anvil.json"],
+    "/*": [
+      "../../deployments/base-sepolia.json",
+      "../../deployments/base-mainnet.json",
+      "../../deployments/local-anvil.json",
+    ],
   },
   async headers() {
     return [

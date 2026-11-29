@@ -120,7 +120,7 @@ export interface ActivityItem {
 }
 
 export interface EnvironmentInfo {
-  readonly mode: "demo" | "local-anvil" | "base-sepolia";
+  readonly mode: "demo" | "local-anvil" | "base-sepolia" | "base-mainnet";
   readonly simulated: boolean;
   readonly chainId: number;
   readonly chainName: string;
@@ -132,6 +132,10 @@ export interface EnvironmentInfo {
   readonly pricePublication: "simulated" | "configured";
   readonly appVersion: string;
   readonly walletConnect: boolean;
+  /** True when the deployment must never prepare, sign, or broadcast a transaction. */
+  readonly readOnly?: boolean;
+  /** True when server-side Base Mainnet balance reads are enabled. */
+  readonly mainnetReads?: boolean;
 }
 
 export interface SessionPayload {

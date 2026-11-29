@@ -1,7 +1,9 @@
 import { demoSecret } from "@/lib/demo/session";
 import { isDemoMode } from "@/lib/demo/mode";
+import { isBaseMainnetDeployment } from "@/lib/chain-env";
 import { appDatabase } from "@/lib/server/database";
 import { error, json } from "@/lib/server/http";
+import { mainnetReadsEnabled, probeMainnetRpc } from "@/lib/server/mainnet";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,9 @@ export async function GET() {
   try {
     if (isDemoMode()) {
       demoSecret();
+      if (isBaseMainnetDeployment() && mainnetReadsEnabled()) {
+        await withTimeout(probeMainnetRpc(), READINESS_TIMEOUT_MS);
+      }
     } else {
       const database = appDatabase();
       await withTimeout(database.pool.query("SELECT 1"), READINESS_TIMEOUT_MS);

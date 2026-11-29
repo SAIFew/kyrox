@@ -5,7 +5,7 @@ import { findUserByAddress } from "@kyrox/db";
 import { isDemoMode } from "@/lib/demo/mode";
 import { demoPortfolio, readDemoSession } from "@/lib/demo/session";
 import { appDatabase } from "@/lib/server/database";
-import { getSession } from "@/lib/server/session";
+import { getSession, environmentInfo } from "@/lib/server/session";
 import { error } from "@/lib/server/http";
 import { portfolioFor, portfolioPayload } from "@/lib/server/portfolio";
 import { environment } from "@/lib/server/store-singleton";
@@ -44,6 +44,9 @@ export async function GET() {
     const loaded = await loadPortfolio();
     if (loaded === null) return error("Sign in to create a share card.", 401, "auth");
     const { portfolio, code } = loaded;
+    const info = environmentInfo();
+    const chainLabel =
+      info.mode === "base-mainnet" ? "Base Mainnet · read-only" : "Base Sepolia testnet";
     const positions = portfolio.positions
       .filter((position) => Number(position.valueUsdc ?? 0) > 0)
       .sort((a, b) => Number(b.valueUsdc ?? 0) - Number(a.valueUsdc ?? 0))
@@ -83,7 +86,7 @@ export async function GET() {
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: "30px", fontWeight: 800 }}>KYROX</span>
-            <span style={{ fontSize: "16px", color: "#8ea0b8" }}>Base Sepolia testnet</span>
+            <span style={{ fontSize: "16px", color: "#8ea0b8" }}>{chainLabel}</span>
           </div>
         </div>
 

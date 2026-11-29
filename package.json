@@ -23,6 +23,7 @@
     "price:ingest": "tsx services/price/src/cli/main.ts",
     "price:ingest:e2e": "bash scripts/ingest-e2e.sh",
     "price:verify-publication": "tsx services/price/src/cli/verify-main.ts",
+    "mainnet:check": "tsx scripts/check-mainnet-readiness.ts",
     "deploy:sepolia:dry-run": "tsx scripts/deploy-sepolia.ts",
     "verify:sepolia-deployment": "tsx scripts/verify-sepolia-deployment.ts",
     "activate:sepolia-manifest": "tsx scripts/activate-sepolia-manifest.ts",

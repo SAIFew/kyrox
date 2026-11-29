@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
 
 import type { EnvironmentInfo, SessionPayload } from "../market-types.js";
+import { resolveChainProfile } from "../chain-env.js";
 import { isDemoMode, readDemoSession } from "../demo/session.js";
 import { AuthError, requireSession } from "./auth.js";
 import { loadEnvironment, type RuntimeEnvironment } from "./env.js";
+import { mainnetReadsEnabled, assertMainnetWriteConfiguration } from "./mainnet.js";
 import { authStore } from "./store-singleton.js";
 
 const PUBLIC_BASE_SEPOLIA_RPC_URL = "https://sepolia.base.org";
@@ -78,25 +80,31 @@ export function toSessionPayload(session: AppSession | null): SessionPayload | n
  * returned to the browser.
  */
 export function environmentInfo(env?: RuntimeEnvironment): EnvironmentInfo {
+  assertMainnetWriteConfiguration();
   const walletConnect = Boolean(process.env["NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID"]?.trim());
+  const chain = resolveChainProfile();
+  const mainnet = chain.environment === "base-mainnet";
+
   if (isDemoMode()) {
     return {
-      mode: "demo",
+      mode: mainnet ? "base-mainnet" : "demo",
       simulated: true,
-      chainId: 84_532,
-      chainName: "Base Sepolia",
-      walletRpcUrl: PUBLIC_BASE_SEPOLIA_RPC_URL,
-      walletNetworkName: "Base Sepolia",
+      chainId: chain.chainId,
+      chainName: chain.name,
+      walletRpcUrl: chain.publicRpcUrl,
+      walletNetworkName: chain.name,
       contracts: "not-deployed",
       pricePublication: "simulated",
-      appVersion: "preview-1.0",
+      appVersion: mainnet ? "mainnet-readonly-1.0" : "preview-1.0",
       walletConnect,
+      readOnly: mainnet,
+      mainnetReads: mainnet && mainnetReadsEnabled(),
     };
   }
 
   const resolved = env ?? loadEnvironment();
   const local = resolved.mode === "local-anvil";
-  const walletNetworkName = local ? "Base Sepolia (local Anvil)" : "Base Sepolia";
+  const walletNetworkName = local ? "Base Sepolia (local Anvil)" : chain.name;
   return {
     mode: resolved.mode,
     simulated: local,
@@ -108,5 +116,7 @@ export function environmentInfo(env?: RuntimeEnvironment): EnvironmentInfo {
     pricePublication: Object.keys(resolved.manifest.assets).length > 0 ? "configured" : "simulated",
     appVersion: "preview-1.0",
     walletConnect,
+    readOnly: false,
+    mainnetReads: false,
   };
 }

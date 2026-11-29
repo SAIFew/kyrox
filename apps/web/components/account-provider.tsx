@@ -524,6 +524,17 @@ function AuthModal() {
           </div>
         )}
 
+        {environment?.mode === "base-mainnet" && (
+          <div className="callout callout-warn">
+            <ShieldIcon size={16} />
+            <p>
+              This is the <strong>Base Mainnet read-only release</strong>. Signing in proves
+              ownership on chain 8453. Market data and the demo portfolio stay simulated, and this
+              app never asks the wallet to send a mainnet transaction.
+            </p>
+          </div>
+        )}
+
         {demo && (
           <button
             className="auth-option primary"
@@ -560,7 +571,7 @@ function AuthModal() {
               {hasWallet
                 ? wallet !== null && !walletOnNetwork
                   ? `Switch to ${network.chainName} and sign a message to prove ownership`
-                  : `Sign a message to prove ownership · ${network.chainName} testnet`
+                  : `Sign a message to prove ownership · ${network.chainName}`
                 : "No injected wallet detected in this browser"}
             </small>
           </span>
@@ -613,7 +624,7 @@ export function ConnectButton() {
     >
       <span className={`account-dot ${session.demo ? "demo" : "live"}`} />
       <span className="account-address">{shortAddress(session.address)}</span>
-      {session.demo && <span className="account-tag">demo</span>}
+      {session.demo && <span className="account-tag">sim</span>}
       {networkMatch &&
         (isWalletNetwork(wallet.chainId, network) ? (
           <span className="account-network ok" title={`${network.chainName} · ${network.chainId}`}>
