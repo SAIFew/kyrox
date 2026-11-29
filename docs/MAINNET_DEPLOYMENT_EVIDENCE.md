@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-29
 - **Branch:** `mainnet`
+- **Pull request:** <https://github.com/SAIFew/kyrox/pull/4>
 - **Live URL:** <https://kyrox-mainnet.vercel.app>
 - **Vercel project:** `kyrox-mainnet` (`prj_WnmCw4FW134ckA8zv81oNJG94qck`)
 - **Vercel team:** `tsaifuddin19-9148s-projects`
