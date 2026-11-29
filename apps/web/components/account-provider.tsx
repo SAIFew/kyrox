@@ -624,7 +624,7 @@ export function ConnectButton() {
     >
       <span className={`account-dot ${session.demo ? "demo" : "live"}`} />
       <span className="account-address">{shortAddress(session.address)}</span>
-      {session.demo && <span className="account-tag">sim</span>}
+      {session.demo && <span className="account-tag">demo</span>}
       {networkMatch &&
         (isWalletNetwork(wallet.chainId, network) ? (
           <span className="account-network ok" title={`${network.chainName} · ${network.chainId}`}>
