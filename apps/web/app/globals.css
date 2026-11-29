@@ -4344,3 +4344,15 @@ pre,
     justify-content: center;
   }
 }
+
+.mainnet-home-banner {
+  margin-top: 18px;
+}
+
+.mainnet-home-banner p {
+  margin: 0;
+}
+
+.mainnet-home-banner .text-link {
+  white-space: nowrap;
+}
