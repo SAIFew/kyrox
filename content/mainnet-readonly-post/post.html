@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1080, initial-scale=1" />
+    <title>KYROX — Base Mainnet reads are live</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="post">
+      <div class="glow glow-mint"></div>
+      <div class="glow glow-blue"></div>
+      <div class="grid-bg"></div>
+      <div class="texture"></div>
+
+      <header class="masthead">
+        <div class="brand">
+          <svg class="mark" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true">
+            <rect width="64" height="64" rx="14" fill="#0b0e13" />
+            <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" fill="none" stroke="#2c3745" />
+            <path
+              d="M20 16v32M20 34l18-18M20 34l20 14"
+              fill="none"
+              stroke="#7cf0c1"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="6"
+            />
+          </svg>
+          <span class="wordmark">KYROX</span>
+          <span class="divider"></span>
+          <span class="series">MAINNET NOTES / 01</span>
+        </div>
+        <div class="date">29 NOV 2026 <span>·</span> SHIPPED</div>
+      </header>
+
+      <section class="content">
+        <p class="eyebrow"><span class="dot"></span> BASE MAINNET · CHAIN 8453 · REAL ON-CHAIN BALANCES</p>
+
+        <h1>Base Mainnet.<br /><span class="live">Reads are live.</span></h1>
+
+        <p class="lede">
+          Real on-chain balances for any public address — ETH, USDC, WETH, cbBTC, AERO and VIRTUAL —
+          read directly from Base and verified server-side.
+        </p>
+
+        <section class="live-panel" aria-label="Live Base Mainnet reads">
+          <div class="panel-bar">
+            <div class="panel-title">
+              <svg class="lock" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                <path d="M8 1.8 13 3.8v4.1c0 3.4-2.2 5.7-5 7.3-2.8-1.6-5-3.9-5-7.3V3.8l5-2Z" />
+                <path d="M5.8 8.2 7.3 9.8l3.1-3.4" />
+              </svg>
+              MAINNET READS
+            </div>
+            <div class="live-state"><span class="dot"></span> OPERATIONAL</div>
+          </div>
+
+          <div class="panel-body">
+            <div class="live-block">
+              <div class="live-word">LIVE</div>
+              <div class="live-caption">REAL BALANCES</div>
+              <div class="live-meta">BLOCK 63,850,335 · 13:54 UTC</div>
+            </div>
+
+            <div class="live-response">
+              <div class="request">
+                <span class="method">GET</span>
+                <span class="route">/api/mainnet/balances</span>
+                <span class="ok">200 OK</span>
+              </div>
+              <p class="live-headline">Real balances, straight from Base.</p>
+              <p class="live-sub">
+                For any public address — verified against chain 8453 before a number is shown.
+              </p>
+              <div class="code-chip">CHAIN <b>8453</b> · VERIFIED</div>
+            </div>
+          </div>
+
+          <div class="assurance-row">
+            <span><i>✓</i> REAL BALANCES</span>
+            <span><i>✓</i> NON-CUSTODIAL</span>
+            <span><i>✓</i> NO SIGNING KEYS</span>
+            <span><i>✓</i> READ-ONLY BY DESIGN</span>
+          </div>
+        </section>
+
+        <section class="reads" aria-label="Live Base Mainnet balance sample">
+          <div class="reads-head">
+            <div class="reads-label"><span class="dot"></span> SAMPLE READ · LIVE JSON-RPC</div>
+            <div class="reads-meta">0x0000…dEaD</div>
+          </div>
+
+          <div class="read-grid">
+            <div class="read-cell">
+              <span class="sym">ETH</span>
+              <span class="amount">4.612654</span>
+            </div>
+            <div class="read-cell">
+              <span class="sym">USDC</span>
+              <span class="amount">26,162.914481</span>
+            </div>
+            <div class="read-cell">
+              <span class="sym">WETH</span>
+              <span class="amount">4.033480</span>
+            </div>
+            <div class="read-cell">
+              <span class="sym">cbBTC</span>
+              <span class="amount">0.00009703</span>
+            </div>
+            <div class="read-cell">
+              <span class="sym">AERO</span>
+              <span class="amount">2,001.260961</span>
+            </div>
+            <div class="read-cell">
+              <span class="sym">VIRTUAL</span>
+              <span class="amount">3.342214</span>
+            </div>
+          </div>
+
+          <p class="reads-note">
+            Public burn address used as a read sample. Real on-chain balances; no ownership implied.
+          </p>
+        </section>
+
+        <p class="fineprint">
+          Real balances from Base Mainnet. Market data remains simulated and clearly labelled.
+        </p>
+      </section>
+
+      <footer class="footer">
+        <span>KYROX / ENGINEERING SERIES</span>
+        <span class="footer-mid">kyrox-mainnet.vercel.app</span>
+        <span>@Kyrox_io <b>↗</b></span>
+      </footer>
+    </main>
+  </body>
+</html>
