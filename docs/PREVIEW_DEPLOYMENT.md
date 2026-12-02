@@ -74,11 +74,10 @@ source-timestamp freshness; it is not a mainnet or 24/7-live-price claim.
 
 ## Deployment payload policy
 
-`.vercelignore` excludes standalone `video/`, `content/`, and generated
-audio/video formats from Vercel uploads. Deployment manifests under
-`deployments/` are retained, and Next.js file tracing explicitly includes
-`base-sepolia.json` plus `local-anvil.json` whenever that generated local file
-exists.
+`.vercelignore` keeps generated audio/video formats out of Vercel uploads.
+Deployment manifests under `deployments/` are retained, and Next.js file
+tracing explicitly includes `base-sepolia.json` plus `local-anvil.json`
+whenever that generated local file exists.
 
 ## What is not deployed in the preview
 

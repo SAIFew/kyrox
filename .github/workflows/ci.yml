@@ -371,43 +371,6 @@ jobs:
           forge build --sizes
           forge test -vvv
 
-  content:
-    name: Standalone content projects
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Validate kyrox-product-film (npm ci + tsc)
-        working-directory: content/kyrox-product-film
-        run: |
-          npm ci
-          npx tsc --noEmit
-          python3 -m py_compile assets/generate_score.py
-
-      - name: Validate kyrox-motion (npm ci + tsc)
-        working-directory: content/kyrox-motion
-        run: |
-          npm ci
-          npx tsc --noEmit
-
-      - name: Validate kyrox-reel (npm ci + tsc)
-        working-directory: content/kyrox-reel
-        run: |
-          npm ci
-          npx tsc --noEmit
-          python3 -m py_compile scripts/*.py
-
-      - name: Validate day-5-carousel and day-6-architecture scripts and assets
-        run: |
-          python3 -m py_compile content/day-5-carousel/build.py content/day-5-carousel/render_from_pdf.py content/day-5-carousel/render_png.py content/day-6-architecture/render_architecture.py
-          python3 -c "import xml.etree.ElementTree as ET; ET.parse('content/day-6-architecture/how-kyrox-works.svg'); ET.parse('content/day-5-carousel/v2/assets/mark.svg')"
-
   integration:
     name: PostgreSQL and Anvil integration
     runs-on: ubuntu-latest

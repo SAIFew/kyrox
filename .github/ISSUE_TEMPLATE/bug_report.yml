@@ -35,7 +35,6 @@ body:
         - packages/db (Drizzle Database Schema & Migrations)
         - services/price & services/trade-intent (Price Ingestion & Trade Intent)
         - services/indexer or /admin (Trade/Claim Indexing & Operator Dashboard)
-        - content/* (Remotion Films & Design Assets)
         - CI / Monorepo Tooling
     validations:
       required: true

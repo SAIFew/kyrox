@@ -14,7 +14,6 @@ publication, Vercel deployment, commit, or push was performed by the DevOps pass
 | Market session         | `KYROX_MARKET_SESSION_MODE=unknown` fails closed                                          | A calendar is not integrated; testnet opt-in requires explicit approval               |
 | Database               | `pnpm migrate` prefers `DIRECT_DATABASE_URL`, then falls back to `DATABASE_URL`           | Provision, back up, and migrate before a live release                                 |
 | Serverless manifests   | Next tracing includes `base-sepolia.json`, plus generated `local-anvil.json` when present | Verify the emitted `.nft.json` files on every release build                           |
-| Media payloads         | `.vercelignore` excludes `video/`, `content/`, and generated media formats                | Standalone media work stays out of web deployments                                    |
 | Secret scanning        | Full history, tracked working tree, and safe untracked text coverage                      | Findings are metadata-only; never print matched values                                |
 | Custom domain          | DNS re-verified 2026-11-24: expired nameservers and non-Vercel apex `A`                   | Repair DNS before claiming `kyrox.io` is live                                         |
 

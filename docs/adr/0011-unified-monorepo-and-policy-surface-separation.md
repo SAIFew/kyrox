@@ -3,6 +3,9 @@
 - **Status:** Accepted (supersedes [ADR-0001](0001-separate-repository.md))
 - **Date:** 2026-11-22
 - **Phase:** 1
+- **Amendment (2026-12-03):** The standalone media projects (`content/*`) and
+  the `video/` capture tooling were removed from this repository. Publishing
+  assets are produced outside Git. The rest of this decision stands.
 
 ## Context
 

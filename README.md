@@ -81,12 +81,6 @@ kyrox/
 │   ├── trade-intent/           Quote revalidation and unsigned buy/sell intent preparation (@kyrox/trade-intent)
 │   ├── agent/                  Read/quote-only consumer assistant policy scaffold (@kyrox/agent)
 │   └── indexer/                Phase 2 on-chain event indexer scaffold (@kyrox/indexer)
-├── video/                     Standalone demo recording/rendering tooling (outside product gates)
-├── content/                    Standalone Remotion video & design projects (outside pnpm workspace)
-│   ├── day-5-carousel/         Day 5 HTML/CSS/Python social carousel generator
-│   ├── day-6-architecture/     Day 6 architecture SVG & Python renderer
-│   ├── kyrox-product-film/     Remotion product launch film & Phase 0 completion film
-│   └── kyrox-motion/           Remotion explainer ("Inside One MCP Tool Call")
 ├── deployments/
 │   ├── base-mainnet.json       Base Mainnet read-only manifest (no contracts, no signer)
 │   └── base-sepolia.json       Base Sepolia deployment manifest (intentionally unpopulated)
@@ -157,14 +151,6 @@ Self-contained, independently installable Python `>=3.11` (`3.13` baseline) Mode
 - Full documentation, Claude Desktop / Antigravity / MCP Inspector setup, and tool examples: **[services/mcp-server/README.md](services/mcp-server/README.md)**.
 
 The durable testnet platform (admin roles/audit, indexer, quests/points/referrals, policy, analytics and data deletion) is documented in **[docs/PLATFORM_OPERATIONS.md](docs/PLATFORM_OPERATIONS.md)**.
-
-### 7. Standalone Content Projects (`content/*`)
-
-Kept outside `pnpm-workspace.yaml` with independent npm lockfiles (`package-lock.json`) and Python scripts:
-
-- `content/kyrox-product-film/` — Remotion product launch film (`KyroxProductLaunchFilm`) and 38-second Phase 0 completion film (`KyroxPhase0Film`).
-- `content/kyrox-motion/` — 22-second Remotion explainer (_"KYROX — Inside One MCP Tool Call"_, `KyroxInsideOneToolCall`).
-- `content/day-5-carousel/` & `content/day-6-architecture/` — Slide carousel and SVG architecture diagram generators.
 
 ---
 
@@ -322,21 +308,20 @@ handling, quests/referrals, policy bounds, analytics and deletion.
 
 ## Unified Continuous Integration (`.github/workflows/ci.yml`)
 
-Every pull request and push to `main` runs nine jobs:
+Every pull request and push to `main` runs eight jobs:
 
 1. **JavaScript (`javascript`):** Node 24 + pnpm 12.21.0 frozen install, ESLint, Prettier check, TypeScript typecheck across all product workspaces, Vitest unit + cross-surface invariant tests, a no-RPC deployment CLI refusal check, `@kyrox/web` production build, server-trace manifest verification, `@kyrox/marketing` static export, and the Playwright marketing validator.
 2. **Release readiness (`release-readiness`):** Uses disposable PostgreSQL to exercise `pnpm migrate` through `DIRECT_DATABASE_URL`, builds the consumer app in explicit live mode against a temporary non-destructive manifest, and smoke-tests health plus database-backed assets without external RPC access.
 3. **Python MCP (`python`, matrix `3.11`, `3.12`, `3.13`):** Combines pinned build-tool constraints with `requirements-lock.txt`, runs `pip check` and `pytest`, builds wheel/sdist archives, installs the wheel into an isolated temporary virtual environment, and runs a STDIO JSON-RPC smoke test.
 4. **Foundry Contracts (`contracts`):** Verifies contract sources exist, installs pinned OpenZeppelin (`v5.6.1`) and `forge-std` (`v1.17.0`), and runs `forge fmt --check`, `forge build --sizes`, and `forge test -vvv`.
-5. **Standalone Content (`content`):** Validates `content/kyrox-product-film` and `content/kyrox-motion` with `npm ci` + `tsc --noEmit`, and checks Python scripts and SVG/HTML assets in `content/day-5-carousel` and `content/day-6-architecture`.
-6. **PostgreSQL & Anvil Integration (`integration`):** Runs against a `postgres:16-alpine` service container and Foundry `anvil` to execute the 10 integration/E2E tests (`postgres.integration.test.ts`, `publication.e2e.test.ts`, and `e2e.anvil.test.ts`).
-7. **Consumer Playwright (`consumer-e2e`):** Runs the full local Anvil + disposable PostgreSQL + Next.js API and browser acceptance journey, including six responsive viewports, and uploads Playwright artifacts on failure.
-8. **Cross-surface (`cross-surface`):** Installs the locked Python MCP runtime and runs canonical TypeScript/Python policy drift plus secret-scanner regression tests.
-9. **Secrets (`secrets`):** Scans tracked files and full Git history, then safely scans non-ignored untracked text files up to 2 MiB. Findings contain only paths, line numbers, rule IDs, and fingerprints—never matched values.
+5. **PostgreSQL & Anvil Integration (`integration`):** Runs against a `postgres:16-alpine` service container and Foundry `anvil` to execute the 10 integration/E2E tests (`postgres.integration.test.ts`, `publication.e2e.test.ts`, and `e2e.anvil.test.ts`).
+6. **Consumer Playwright (`consumer-e2e`):** Runs the full local Anvil + disposable PostgreSQL + Next.js API and browser acceptance journey, including six responsive viewports, and uploads Playwright artifacts on failure.
+7. **Cross-surface (`cross-surface`):** Installs the locked Python MCP runtime and runs canonical TypeScript/Python policy drift plus secret-scanner regression tests.
+8. **Secrets (`secrets`):** Scans tracked files and full Git history, then safely scans non-ignored untracked text files up to 2 MiB. Findings contain only paths, line numbers, rule IDs, and fingerprints—never matched values.
 
-### Product and media gate policy
+### Source gate policy
 
-Root ESLint and Prettier gates cover product source in `apps/`, `packages/`, `services/`, and root tooling. Standalone `content/` and `video/` media tooling are explicitly excluded from those root gates so generated or work-in-progress media cannot mask or break product checks; committed content projects retain their dedicated CI validation. `.vercelignore` excludes both media trees and generated audio/video formats from web deployments. Product source is never excluded.
+Root ESLint and Prettier gates cover product source in `apps/`, `packages/`, `services/`, and root tooling. `.vercelignore` keeps generated audio/video formats out of web deployments. Product source is never excluded.
 
 ---
 

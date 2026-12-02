@@ -18,8 +18,6 @@ export default tseslint.config(
       "packages/contracts/cache/**",
       "packages/contracts/broadcast/**",
       "pnpm-lock.yaml",
-      "content/**",
-      "video/**",
       "services/mcp-server/**",
     ],
   },
