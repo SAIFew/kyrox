@@ -16,14 +16,14 @@ production.
 
 ## Current deployment state
 
-| Item                      | Value                                                        |
-| ------------------------- | ------------------------------------------------------------ |
-| Mainnet production URL    | <https://kyrox-mainnet.vercel.app>                           |
-| Mainnet project id        | `prj_WnmCw4FW134ckA8zv81oNJG94qck`                           |
-| Mainnet production branch | `mainnet` (code), manual CLI deploy today                    |
-| Testnet project           | existing `kyrox` project on `main`                           |
-| Deployment protection     | SSO disabled on `kyrox-mainnet`; the read-only URL is public |
-| Git auto-deploy           | not connected; see “Enable push-to-deploy” below             |
+| Item                      | Value                                                           |
+| ------------------------- | --------------------------------------------------------------- |
+| Mainnet production URL    | <https://kyrox-mainnet.vercel.app>                              |
+| Mainnet project id        | `prj_WnmCw4FW134ckA8zv81oNJG94qck`                              |
+| Mainnet production branch | `mainnet`                                                       |
+| Testnet project           | existing `kyrox` project on `main`                              |
+| Deployment protection     | SSO disabled on `kyrox-mainnet`; the read-only URL is public    |
+| Git auto-deploy           | connected to `SAIFew/kyrox`; mainnet builds only from `mainnet` |
 
 ---
 
@@ -154,26 +154,23 @@ The CLI resolves the project by name, so it does not matter which local
 `apps/web` while it is linked to the testnet project unless you intend to deploy
 testnet.
 
-### Enable push-to-deploy (owner action)
+### Push-to-deploy (connected)
 
-The `kyrox-mainnet` project is currently deployed by CLI. Automatic deployments
-need a Git connection:
+Both Vercel projects are connected to `SAIFew/kyrox`:
 
-1. In Vercel, open **Account Settings → Authentication → Login Connections** and
-   connect the GitHub account that can access `SAIFew/kyrox`.
-2. Connect the repository to the project:
+- `kyrox` → Production Branch `main`.
+- `kyrox-mainnet` → Production Branch `mainnet`.
 
-   ```bash
-   npx vercel git connect https://github.com/SAIFew/kyrox.git \
-     --project kyrox-mainnet \
-     --scope tsaifuddin19-9148s-projects
-   ```
+Pushing to `mainnet` starts a production deployment of `kyrox-mainnet`.
+Pushing to `main` starts a production deployment of `kyrox`.
 
-3. Set **Settings → Git → Production Branch** to `mainnet`.
+Build filtering keeps the environments from cross-deploying:
 
-Until that is done, run the manual command above after merging into `mainnet`.
-Do not use a personal Vercel session token in GitHub Actions; the current CLI
-session cannot mint a scoped automation token on this plan.
+- `kyrox-mainnet` ignores every ref except `mainnet`.
+- `kyrox` ignores the `mainnet` ref and still builds normal preview branches.
+
+The first automatic mainnet deployment was commit `9c4e83f` and completed
+successfully.
 
 ### Branch discipline
 

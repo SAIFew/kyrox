@@ -103,8 +103,16 @@ deployed host.
   moved.
 - No KYROX contract is deployed on Base Mainnet.
 - No Builder Circle proof transaction was sent and no attribution is claimed.
-- Automatic Git deployments are not connected; the release is deployed by CLI.
-  See the runbook for the owner action to enable push-to-deploy.
+
+## Continuous deployment
+
+Both Vercel projects are connected to `SAIFew/kyrox`:
+
+- `kyrox-mainnet` builds only from `mainnet`.
+- `kyrox` builds from `main` and ignores the `mainnet` ref.
+
+The first automatic mainnet deployment (`9c4e83f`) completed successfully and
+was promoted to <https://kyrox-mainnet.vercel.app>.
 
 ## Reproduction
 
