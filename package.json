@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "vitest run",
+    "dev:mainnet": "pnpm --filter @kyrox/web dev",
     "build": "pnpm --filter @kyrox/web build",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm build:marketing",
     "test:postgres": "vitest run services/price/test/postgres.integration.test.ts",

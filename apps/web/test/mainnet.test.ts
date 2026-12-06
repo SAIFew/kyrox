@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -9,6 +12,8 @@ import {
   assertWritesAllowed,
   mainnetReadsEnabled,
   mainnetWritesEnabled,
+  prepareMainnetVaultTrade,
+  readMainnetVaultStatus,
   rpcCandidates,
 } from "../lib/server/mainnet.js";
 
@@ -179,5 +184,114 @@ describe("mainnet balances route", () => {
     expect(response.status).toBe(400);
     const payload = (await response.json()) as { code?: string };
     expect(payload.code).toBe("invalid_address");
+  });
+});
+
+describe("mainnet vault gate and unsigned calldata preparation (ADR-0013)", () => {
+  it("reports deployed: false and writesActive: false on the committed read-only manifest", async () => {
+    vi.stubEnv("KYROX_CHAIN_ENV", "base-mainnet");
+    vi.stubEnv("MAINNET_WRITES_ENABLED", "false");
+    const status = await readMainnetVaultStatus();
+    expect(status.deployed).toBe(false);
+    expect(status.writesActive).toBe(false);
+    expect(status.readinessReasons.length).toBeGreaterThan(0);
+  });
+
+  it("blocks POST /api/mainnet/trades/prepare when manifest is read-only", async () => {
+    vi.stubEnv("KYROX_CHAIN_ENV", "base-mainnet");
+    vi.stubEnv("MAINNET_WRITES_ENABLED", "false");
+    const route = (await import("../app/api/mainnet/trades/prepare/route.js")) as {
+      POST: (request: Request) => Promise<Response>;
+    };
+    const response = await route.POST(
+      new Request("https://kyrox.example/api/mainnet/trades/prepare", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://kyrox.example" },
+        body: JSON.stringify({
+          side: "buy",
+          symbol: "kAAPL",
+          amountIn: "100000000",
+          slippageBps: 50,
+        }),
+      }),
+    );
+    expect(response.status).toBe(403);
+    const payload = (await response.json()) as { code?: string };
+    expect(payload.code).toBe("mainnet_read_only");
+  });
+
+  it("allows startup and prepares unsigned calldata only when deployed manifest + ownerApproval are present", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "kyrox-mainnet-manifest-"));
+    const manifestPath = join(dir, "base-mainnet.json");
+    try {
+      writeFileSync(
+        manifestPath,
+        JSON.stringify({
+          environment: "base-mainnet",
+          chain: "base-mainnet",
+          chainId: 8453,
+          status: "deployed",
+          writesEnabled: true,
+          signerConfigured: false,
+          contracts: {
+            vault: "0x1111111111111111111111111111111111111111",
+            usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            sequencerUptimeFeed: "0xBCF85224fc0756B9Fa45aA7892530B47e10b6433",
+            adminSafe: "0x2222222222222222222222222222222222222222",
+          },
+          assets: {
+            kAAPL: {
+              address: "0x3333333333333333333333333333333333333333",
+              feedAddress: "0x4444444444444444444444444444444444444444",
+              decimals: 18,
+              verified: true,
+            },
+          },
+          ownerApproval: {
+            approver: "Owner",
+            approvedAt: "2026-12-04T00:00:00Z",
+            auditReportSha256: "b".repeat(64),
+            adrRef: "ADR-0013",
+          },
+        }),
+      );
+
+      vi.stubEnv("KYROX_CHAIN_ENV", "base-mainnet");
+      vi.stubEnv("MAINNET_WRITES_ENABLED", "true");
+      vi.stubEnv("KYROX_MAINNET_MANIFEST_PATH", manifestPath);
+
+      expect(() => assertMainnetWriteConfiguration()).not.toThrow();
+      expect(() => assertWritesAllowed()).not.toThrow();
+
+      const mockClient = {
+        getChainId: vi.fn().mockResolvedValue(8453),
+        readContract: vi.fn().mockResolvedValue(432_619_511_139_952_411n),
+      };
+      const prepared = await prepareMainnetVaultTrade(
+        {
+          side: "buy",
+          symbol: "kAAPL",
+          amountIn: "100000000",
+          slippageBps: 50,
+          deadlineSeconds: 300,
+        },
+        {
+          nowSeconds: 1_700_000_000,
+          client: mockClient as unknown as Parameters<typeof prepareMainnetVaultTrade>[1] extends {
+            readonly client?: infer C;
+          }
+            ? C
+            : never,
+        },
+      );
+
+      expect(prepared.mode).toBe("unsigned-wallet-calldata");
+      expect(prepared.chainId).toBe(8453);
+      expect(prepared.approveTx.to).toBe("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
+      expect(prepared.tradeTx.to).toBe("0x1111111111111111111111111111111111111111");
+      expect(prepared.deadline).toBe(1_700_000_300);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

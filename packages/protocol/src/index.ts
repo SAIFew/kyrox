@@ -103,3 +103,23 @@ export {
   toHex as bytesToHex,
 } from "./erc8021.js";
 export type { DecodedBuilderSuffix } from "./erc8021.js";
+
+export {
+  AGGREGATOR_V3_ABI,
+  BASE_MAINNET_USDC_ADDRESS,
+  ERC20_APPROVE_ABI,
+  KYROX_MAINNET_VAULT_ABI,
+  MainnetManifestError,
+  encodeMainnetApprove,
+  encodeMainnetVaultTrade,
+  evaluateMainnetWriteReadiness,
+  loadMainnetDeploymentManifest,
+  parseMainnetDeploymentManifest,
+} from "./mainnet-vault.js";
+export type {
+  MainnetAssetDeployment,
+  MainnetOwnerApproval,
+  MainnetVaultManifest,
+  MainnetVaultTradeRequest,
+  MainnetWriteReadiness,
+} from "./mainnet-vault.js";

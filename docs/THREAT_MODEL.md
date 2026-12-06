@@ -105,3 +105,15 @@ of scope.
 - Smart-contract economic exploits beyond the fixed-price model.
 - Model-provider compromise.
 - Regulatory classification of tokenized equities.
+
+---
+
+## Base Mainnet Reserve Vault Threats (ADR-0013)
+
+| Threat                                   | Mitigation in `KyroxMainnetVault` & Web Gate                                                                                                                                                                                                                         |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Reserve insolvency / bank run**        | Every `buy` checks `reserve * 10_000 >= liabilities * collateralRatioBps`; stale/reverting feeds value liabilities conservatively at `maxPriceUsdc`; `withdrawExcessReserve` is strictly capped to `solvency().excess`; sells remain open even if buys are disabled. |
+| **Oracle latency arbitrage**             | `spreadBps` is applied symmetrically against the trader (ceil on buy, floor on sell) and must exceed the Chainlink feed deviation threshold.                                                                                                                         |
+| **L2 sequencer downtime / stale prices** | Every trade checks the Base L2 Sequencer Uptime Feed + 1-hour grace period, per-asset `maxFeedAgeSeconds`, `answer > 0`, and min/max price bounds.                                                                                                                   |
+| **Compromised deployer / server key**    | `DeployMainnet.s.sol` refuses `PRIVATE_KEY` env vars, requires a contract Safe as `admin`, and renounces deployer roles on completion. Web server has `signerConfigured: false` and emits unsigned calldata only.                                                    |
+| **Premature mainnet write activation**   | Startup and `POST /api/mainnet/trades/prepare` fail closed unless `MAINNET_WRITES_ENABLED=true` AND `deployments/base-mainnet.json` is `deployed`, verified, uses canonical Base USDC, and includes `ownerApproval` with audit SHA-256.                              |

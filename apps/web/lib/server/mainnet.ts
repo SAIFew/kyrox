@@ -1,12 +1,26 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
 import {
   BASE_MAINNET_ASSETS,
   BASE_MAINNET_CHAIN_ID,
   BASE_MAINNET_PROFILE,
   BASE_MAINNET_PUBLIC_RPC_FALLBACKS,
+  MAINNET_TRADE_POLICY,
+  calculateMinAmountOut,
   mainnetErc20Assets,
   type Address,
   type MainnetAsset,
 } from "@kyrox/core";
+import {
+  BASE_MAINNET_USDC_ADDRESS,
+  KYROX_MAINNET_VAULT_ABI,
+  encodeMainnetApprove,
+  encodeMainnetVaultTrade,
+  evaluateMainnetWriteReadiness,
+  loadMainnetDeploymentManifest,
+  type MainnetVaultManifest,
+} from "@kyrox/protocol";
 import { createPublicClient, fallback, formatUnits, getAddress, http, isAddress } from "viem";
 
 import { isBaseMainnetDeployment } from "../chain-env.js";
@@ -53,9 +67,39 @@ export function mainnetReadsEnabled(): boolean {
   return booleanFlag("MAINNET_READS_ENABLED", false);
 }
 
+export function resolveMainnetManifestPath(): string {
+  const configured = process.env["KYROX_MAINNET_MANIFEST_PATH"]?.trim();
+  if (configured && configured.length > 0) return resolve(configured);
+  const direct = resolve("deployments/base-mainnet.json");
+  if (existsSync(direct)) return direct;
+  return resolve("../../deployments/base-mainnet.json");
+}
+
+export function loadActiveMainnetManifest(): MainnetVaultManifest | null {
+  const path = resolveMainnetManifestPath();
+  if (!existsSync(path)) return null;
+  try {
+    return loadMainnetDeploymentManifest(path);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Fail closed at startup if a mainnet deployment asks for writes. There is no
- * approved signer, contract, or transaction path in this release.
+ * Returns true ONLY when the deployment targets Base Mainnet,
+ * `MAINNET_WRITES_ENABLED=true`, and the manifest passes all fail-closed
+ * deployment + owner-approval checks (ADR-0013).
+ */
+export function isMainnetWritesActive(): boolean {
+  if (!isBaseMainnetDeployment() || !mainnetWritesEnabled()) return false;
+  const manifest = loadActiveMainnetManifest();
+  if (manifest === null) return false;
+  return evaluateMainnetWriteReadiness(manifest).ready;
+}
+
+/**
+ * Fail closed at startup if a mainnet deployment asks for writes without a
+ * deployed, verified manifest and owner approval (ADR-0013).
  */
 export function assertMainnetWriteConfiguration(): void {
   if (!isBaseMainnetDeployment()) {
@@ -66,16 +110,26 @@ export function assertMainnetWriteConfiguration(): void {
     }
     return;
   }
-  if (mainnetWritesEnabled()) {
+  if (!mainnetWritesEnabled()) return;
+
+  const manifest = loadActiveMainnetManifest();
+  if (manifest === null) {
     throw new MainnetConfigurationError(
-      "Mainnet writes are not implemented. Owner approval, an approved contract, and a reviewed signer path are required before this flag can be enabled.",
+      "MAINNET_WRITES_ENABLED=true requires a valid deployments/base-mainnet.json manifest with Owner approval.",
+    );
+  }
+  const readiness = evaluateMainnetWriteReadiness(manifest);
+  if (!readiness.ready) {
+    throw new MainnetConfigurationError(
+      `Mainnet writes are blocked. Owner approval, a deployed vault manifest, and verified contracts are required: ${readiness.reasons.join(" ")}`,
     );
   }
 }
 
-/** Guard helper for future mutation routes and tests. Mainnet is read-only. */
+/** Guard helper for mutation routes and tests. Mainnet fails closed unless write-ready. */
 export function assertWritesAllowed(): void {
   if (!isBaseMainnetDeployment()) return;
+  if (isMainnetWritesActive()) return;
   throw new MainnetWriteBlockedError(
     "Base Mainnet is read-only in this release. No transaction is prepared, signed, or broadcast.",
   );
@@ -356,4 +410,255 @@ export async function readMainnetBalances(
     asOf: (options.now ?? new Date()).toISOString(),
     rpcMode: process.env["BASE_MAINNET_RPC_URL"]?.trim() ? "configured" : "public-fallback",
   });
+}
+
+export interface MainnetVaultStatusResult {
+  readonly chainId: typeof BASE_MAINNET_CHAIN_ID;
+  readonly deployed: boolean;
+  readonly writesActive: boolean;
+  readonly vaultAddress: Address | null;
+  readonly usdcAddress: Address;
+  readonly readinessReasons: readonly string[];
+  readonly paused: boolean | null;
+  readonly solvency: {
+    readonly reserveUsdc: string;
+    readonly liabilitiesUsdc: string;
+    readonly requiredReserveUsdc: string;
+    readonly excessUsdc: string;
+    readonly solvent: boolean;
+  } | null;
+  readonly riskParams: {
+    readonly spreadBps: number;
+    readonly collateralRatioBps: number;
+    readonly maxTradeUsdc: string;
+    readonly dailyLimitUsdc: string;
+  } | null;
+  readonly assets: readonly {
+    readonly symbol: string;
+    readonly address: Address;
+    readonly feedAddress: Address;
+    readonly decimals: number;
+    readonly verified: boolean;
+  }[];
+  readonly asOf: string;
+}
+
+/**
+ * Read live Base Mainnet vault solvency and risk parameters when deployed, or
+ * return honest read-only / unpopulated status without throwing.
+ */
+export async function readMainnetVaultStatus(
+  options: { readonly now?: Date; readonly client?: ReturnType<typeof clientFor> } = {},
+): Promise<MainnetVaultStatusResult> {
+  const asOf = (options.now ?? new Date()).toISOString();
+  const manifest = loadActiveMainnetManifest();
+  if (manifest === null) {
+    return {
+      chainId: BASE_MAINNET_CHAIN_ID,
+      deployed: false,
+      writesActive: false,
+      vaultAddress: null,
+      usdcAddress: BASE_MAINNET_USDC_ADDRESS,
+      readinessReasons: ["deployments/base-mainnet.json is missing or invalid."],
+      paused: null,
+      solvency: null,
+      riskParams: null,
+      assets: [],
+      asOf,
+    };
+  }
+
+  const readiness = evaluateMainnetWriteReadiness(manifest);
+  const assets = Object.entries(manifest.assets).map(([symbol, a]) => ({
+    symbol,
+    address: a.address,
+    feedAddress: a.feedAddress,
+    decimals: a.decimals,
+    verified: a.verified,
+  }));
+
+  if (manifest.status !== "deployed" || !manifest.contracts.vault) {
+    return {
+      chainId: BASE_MAINNET_CHAIN_ID,
+      deployed: false,
+      writesActive: false,
+      vaultAddress: manifest.contracts.vault ?? null,
+      usdcAddress: manifest.contracts.usdc ?? BASE_MAINNET_USDC_ADDRESS,
+      readinessReasons: readiness.reasons,
+      paused: null,
+      solvency: null,
+      riskParams: null,
+      assets,
+      asOf,
+    };
+  }
+
+  const vaultAddress = manifest.contracts.vault;
+  const client = options.client ?? clientFor(rpcCandidates());
+  const chainId = await client.getChainId();
+  if (chainId !== BASE_MAINNET_CHAIN_ID) {
+    throw new MainnetConfigurationError(
+      `RPC reports chain ${chainId}; Base Mainnet (${BASE_MAINNET_CHAIN_ID}) is required.`,
+    );
+  }
+
+  const [paused, sol, risk] = await Promise.all([
+    client.readContract({
+      address: vaultAddress,
+      abi: KYROX_MAINNET_VAULT_ABI,
+      functionName: "paused",
+    }),
+    client.readContract({
+      address: vaultAddress,
+      abi: KYROX_MAINNET_VAULT_ABI,
+      functionName: "solvency",
+    }),
+    client.readContract({
+      address: vaultAddress,
+      abi: KYROX_MAINNET_VAULT_ABI,
+      functionName: "riskParams",
+    }),
+  ]);
+
+  return {
+    chainId: BASE_MAINNET_CHAIN_ID,
+    deployed: true,
+    writesActive: isMainnetWritesActive(),
+    vaultAddress,
+    usdcAddress: manifest.contracts.usdc ?? BASE_MAINNET_USDC_ADDRESS,
+    readinessReasons: readiness.reasons,
+    paused,
+    solvency: {
+      reserveUsdc: formatUnits(sol[0], 6),
+      liabilitiesUsdc: formatUnits(sol[1], 6),
+      requiredReserveUsdc: formatUnits(sol[2], 6),
+      excessUsdc: formatUnits(sol[3], 6),
+      solvent: sol[4],
+    },
+    riskParams: {
+      spreadBps: risk[0],
+      collateralRatioBps: risk[1],
+      maxTradeUsdc: formatUnits(risk[2], 6),
+      dailyLimitUsdc: formatUnits(risk[3], 6),
+    },
+    assets,
+    asOf,
+  };
+}
+
+export interface PrepareMainnetTradeInput {
+  readonly side: "buy" | "sell";
+  readonly symbol: string;
+  readonly amountIn: string;
+  readonly slippageBps: number;
+  readonly deadlineSeconds?: number;
+}
+
+export interface PreparedMainnetTradeResult {
+  readonly chainId: typeof BASE_MAINNET_CHAIN_ID;
+  readonly mode: "unsigned-wallet-calldata";
+  readonly warning: string;
+  readonly vaultAddress: Address;
+  readonly stockToken: Address;
+  readonly side: "buy" | "sell";
+  readonly amountIn: string;
+  readonly quotedAmountOut: string;
+  readonly minAmountOut: string;
+  readonly deadline: number;
+  readonly approveTx: { readonly to: Address; readonly data: string; readonly value: "0" };
+  readonly tradeTx: { readonly to: Address; readonly data: string; readonly value: "0" };
+}
+
+/**
+ * Prepare unsigned `approve` + `buy`/`sell` calldata for `KyroxMainnetVault`.
+ *
+ * Fails closed unless `MAINNET_WRITES_ENABLED=true` AND `deployments/base-mainnet.json`
+ * is deployed, verified, and carries owner approval. Never holds keys, signs, or broadcasts.
+ */
+export async function prepareMainnetVaultTrade(
+  input: PrepareMainnetTradeInput,
+  options: { readonly nowSeconds?: number; readonly client?: ReturnType<typeof clientFor> } = {},
+): Promise<PreparedMainnetTradeResult> {
+  assertWritesAllowed();
+  const manifest = loadActiveMainnetManifest();
+  if (manifest === null || !manifest.contracts.vault) {
+    throw new MainnetWriteBlockedError("Base Mainnet vault manifest is not deployed.");
+  }
+
+  const asset = manifest.assets[input.symbol];
+  if (!asset || !asset.verified) {
+    throw new MainnetInputError(`Asset ${input.symbol} is not verified in the mainnet manifest.`);
+  }
+
+  let amountIn: bigint;
+  try {
+    amountIn = BigInt(input.amountIn);
+  } catch {
+    throw new MainnetInputError("amountIn must be a positive base-unit integer string.");
+  }
+  if (amountIn <= 0n) {
+    throw new MainnetInputError("amountIn must be positive.");
+  }
+  if (input.side === "buy") {
+    if (amountIn < MAINNET_TRADE_POLICY.minTradeUsdc) {
+      throw new MainnetInputError("Trade is below the mainnet minimum size.");
+    }
+    if (amountIn > MAINNET_TRADE_POLICY.maxTradeUsdc) {
+      throw new MainnetInputError("Trade exceeds the mainnet per-trade limit.");
+    }
+  }
+  if (!Number.isInteger(input.slippageBps) || input.slippageBps < 0 || input.slippageBps > 500) {
+    throw new MainnetInputError("slippageBps must be an integer between 0 and 500.");
+  }
+
+  const vaultAddress = manifest.contracts.vault;
+  const usdcAddress = manifest.contracts.usdc ?? BASE_MAINNET_USDC_ADDRESS;
+  const client = options.client ?? clientFor(rpcCandidates());
+  const chainId = await client.getChainId();
+  if (chainId !== BASE_MAINNET_CHAIN_ID) {
+    throw new MainnetConfigurationError(
+      `RPC reports chain ${chainId}; Base Mainnet (${BASE_MAINNET_CHAIN_ID}) is required.`,
+    );
+  }
+
+  const quotedAmountOut = await client.readContract({
+    address: vaultAddress,
+    abi: KYROX_MAINNET_VAULT_ABI,
+    functionName: input.side === "buy" ? "quoteBuy" : "quoteSell",
+    args: [asset.address, amountIn],
+  });
+  if (quotedAmountOut <= 0n) {
+    throw new MainnetInputError("Vault quote returned zero output.");
+  }
+
+  const minAmountOut = calculateMinAmountOut(quotedAmountOut, input.slippageBps);
+  const nowSeconds = options.nowSeconds ?? Math.floor(Date.now() / 1_000);
+  const ttl = Math.min(Math.max(input.deadlineSeconds ?? 300, 60), 900);
+  const deadline = nowSeconds + ttl;
+
+  const approveToken = input.side === "buy" ? usdcAddress : asset.address;
+  const approveTx = encodeMainnetApprove(approveToken, vaultAddress, amountIn);
+  const tradeTx = encodeMainnetVaultTrade(vaultAddress, {
+    side: input.side,
+    stockToken: asset.address,
+    amountIn,
+    minAmountOut,
+    deadline,
+  });
+
+  return {
+    chainId: BASE_MAINNET_CHAIN_ID,
+    mode: "unsigned-wallet-calldata",
+    warning:
+      "Real-money Base Mainnet transaction using USDC. Verify the contract address, token amounts, and slippage in your wallet before signing.",
+    vaultAddress,
+    stockToken: asset.address,
+    side: input.side,
+    amountIn: amountIn.toString(),
+    quotedAmountOut: quotedAmountOut.toString(),
+    minAmountOut: minAmountOut.toString(),
+    deadline,
+    approveTx: { to: approveTx.to, data: approveTx.data, value: "0" },
+    tradeTx: { to: tradeTx.to, data: tradeTx.data, value: "0" },
+  };
 }

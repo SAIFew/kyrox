@@ -49,6 +49,30 @@ interface MainnetBalancesResponse {
   readonly rpcMode: "configured" | "public-fallback";
 }
 
+interface MainnetVaultStatusResponse {
+  readonly chainId: number;
+  readonly deployed: boolean;
+  readonly writesActive: boolean;
+  readonly vaultAddress: string | null;
+  readonly usdcAddress: string;
+  readonly readinessReasons: readonly string[];
+  readonly paused: boolean | null;
+  readonly solvency: {
+    readonly reserveUsdc: string;
+    readonly liabilitiesUsdc: string;
+    readonly requiredReserveUsdc: string;
+    readonly excessUsdc: string;
+    readonly solvent: boolean;
+  } | null;
+  readonly riskParams: {
+    readonly spreadBps: number;
+    readonly collateralRatioBps: number;
+    readonly maxTradeUsdc: string;
+    readonly dailyLimitUsdc: string;
+  } | null;
+  readonly asOf: string;
+}
+
 const DOCUMENTED_VECTOR = "bc_c4zqoeov";
 const DOCUMENTED_SUFFIX = "62635f63347a716f656f760b0080218021802180218021802180218021";
 
@@ -66,12 +90,27 @@ export function MainnetView() {
   const [error, setError] = useState("");
   const [builderCode, setBuilderCode] = useState(DOCUMENTED_VECTOR);
   const [copied, setCopied] = useState("");
+  const [vaultStatus, setVaultStatus] = useState<MainnetVaultStatusResponse | null>(null);
 
   const suggestedAddress = session?.address ?? wallet?.address ?? "";
 
   useEffect(() => {
     if (address.length === 0 && suggestedAddress.length > 0) setAddress(suggestedAddress);
   }, [address, suggestedAddress]);
+
+  useEffect(() => {
+    let active = true;
+    void api<MainnetVaultStatusResponse>("/api/mainnet/vault")
+      .then((data) => {
+        if (active) setVaultStatus(data);
+      })
+      .catch(() => {
+        if (active) setVaultStatus(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const loadBalances = useCallback(async (target: string) => {
     const trimmed = target.trim();
@@ -196,6 +235,65 @@ export function MainnetView() {
         <InfoIcon size={15} />
         <span>{environmentDisclosure(environment)}</span>
       </div>
+
+      {vaultStatus !== null && (
+        <section className="panel" aria-label="Mainnet reserve vault status">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">00 · Reserve Vault (ADR-0013)</p>
+              <h2>
+                {vaultStatus.deployed
+                  ? "KyroxMainnetVault · Live Reserve & Solvency"
+                  : "KyroxMainnetVault · Not Deployed (Writes Blocked)"}
+              </h2>
+            </div>
+            <span className={`sim-badge ${vaultStatus.writesActive ? "live" : ""}`}>
+              {vaultStatus.writesActive ? "real-money writes active" : "writes blocked"}
+            </span>
+          </div>
+          {vaultStatus.writesActive && (
+            <div className="callout callout-warn" role="alert">
+              <LockIcon size={15} />
+              <p>
+                <strong>Real-money Base Mainnet trading is active.</strong> Trades settle in real
+                USDC against the vault reserve using Chainlink Data Feeds. Every transaction is
+                signed in your own wallet; KYROX never holds keys or broadcasts on your behalf.
+              </p>
+            </div>
+          )}
+          {vaultStatus.deployed && vaultStatus.solvency !== null ? (
+            <div className="mainnet-metrics">
+              <div>
+                <span className="muted small">USDC Reserve</span>
+                <strong>${readableAmount(vaultStatus.solvency.reserveUsdc, 2)}</strong>
+              </div>
+              <div>
+                <span className="muted small">Liabilities</span>
+                <strong>${readableAmount(vaultStatus.solvency.liabilitiesUsdc, 2)}</strong>
+              </div>
+              <div>
+                <span className="muted small">Required Reserve</span>
+                <strong>${readableAmount(vaultStatus.solvency.requiredReserveUsdc, 2)}</strong>
+              </div>
+              <div>
+                <span className="muted small">Excess / Status</span>
+                <strong>
+                  ${readableAmount(vaultStatus.solvency.excessUsdc, 2)} (
+                  {vaultStatus.solvency.solvent ? "Solvent" : "Undercollateralized"})
+                </strong>
+              </div>
+            </div>
+          ) : (
+            <p className="muted small">
+              Mainnet writes remain fail-closed until `KyroxMainnetVault` is deployed, audited,
+              verified, and approved in `deployments/base-mainnet.json`.
+              {vaultStatus.readinessReasons.length > 0
+                ? ` Blocking checks: ${vaultStatus.readinessReasons.join(" ")}`
+                : ""}
+            </p>
+          )}
+        </section>
+      )}
 
       <section className="split-panel mainnet-balance-panel" id="mainnet-balances">
         <div className="panel">

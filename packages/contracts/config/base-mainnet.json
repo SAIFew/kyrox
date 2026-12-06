@@ -1,0 +1,86 @@
+{
+  "_comment": [
+    "Base Mainnet deployment config for KyroxMainnetVault. Reviewed by the owner before any broadcast.",
+    "Every address MUST be verified against official sources (circle.com, docs.chain.link / data.chain.link, your Safe UI).",
+    "Zero addresses are deliberate placeholders: the deploy script refuses to run until they are replaced.",
+    "maxFeedAgeSeconds must be >= the feed heartbeat documented on data.chain.link, and spreadBps must exceed the feed deviation threshold.",
+    "Prices are 6-decimal USDC per whole token. supplyCapWholeTokens is per asset."
+  ],
+  "chainId": 8453,
+  "usdc": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "sequencerUptimeFeed": "0xBCF85224fc0756B9Fa45aA7892530B47e10b6433",
+  "admin": "0x0000000000000000000000000000000000000000",
+  "guardian": "0x0000000000000000000000000000000000000000",
+  "reserveManager": "0x0000000000000000000000000000000000000000",
+  "risk": {
+    "spreadBps": 100,
+    "collateralRatioBps": 15000,
+    "maxTradeUsdc": 1000000000,
+    "dailyLimitUsdc": 5000000000
+  },
+  "assets": [
+    {
+      "symbol": "kAAPL",
+      "name": "KYROX Synthetic Apple",
+      "feed": "0x0000000000000000000000000000000000000000",
+      "maxFeedAgeSeconds": 3600,
+      "minPriceUsdc": 50000000,
+      "maxPriceUsdc": 1000000000,
+      "supplyCapWholeTokens": 500
+    },
+    {
+      "symbol": "kNVDA",
+      "name": "KYROX Synthetic NVIDIA",
+      "feed": "0x0000000000000000000000000000000000000000",
+      "maxFeedAgeSeconds": 3600,
+      "minPriceUsdc": 20000000,
+      "maxPriceUsdc": 1000000000,
+      "supplyCapWholeTokens": 500
+    },
+    {
+      "symbol": "kMSFT",
+      "name": "KYROX Synthetic Microsoft",
+      "feed": "0x0000000000000000000000000000000000000000",
+      "maxFeedAgeSeconds": 3600,
+      "minPriceUsdc": 100000000,
+      "maxPriceUsdc": 2000000000,
+      "supplyCapWholeTokens": 250
+    },
+    {
+      "symbol": "kGOOGL",
+      "name": "KYROX Synthetic Alphabet",
+      "feed": "0x0000000000000000000000000000000000000000",
+      "maxFeedAgeSeconds": 3600,
+      "minPriceUsdc": 50000000,
+      "maxPriceUsdc": 1000000000,
+      "supplyCapWholeTokens": 500
+    },
+    {
+      "symbol": "kAMZN",
+      "name": "KYROX Synthetic Amazon",
+      "feed": "0x0000000000000000000000000000000000000000",
+      "maxFeedAgeSeconds": 3600,
+      "minPriceUsdc": 50000000,
+      "maxPriceUsdc": 1000000000,
+      "supplyCapWholeTokens": 500
+    },
+    {
+      "symbol": "kTSLA",
+      "name": "KYROX Synthetic Tesla",
+      "feed": "0x0000000000000000000000000000000000000000",
+      "maxFeedAgeSeconds": 3600,
+      "minPriceUsdc": 50000000,
+      "maxPriceUsdc": 2000000000,
+      "supplyCapWholeTokens": 250
+    },
+    {
+      "symbol": "kMETA",
+      "name": "KYROX Synthetic Meta",
+      "feed": "0x0000000000000000000000000000000000000000",
+      "maxFeedAgeSeconds": 3600,
+      "minPriceUsdc": 100000000,
+      "maxPriceUsdc": 3000000000,
+      "supplyCapWholeTokens": 200
+    }
+  ]
+}

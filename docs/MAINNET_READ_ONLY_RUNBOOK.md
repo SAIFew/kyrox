@@ -307,3 +307,27 @@ mainnet transaction is proposed.
 - Builder Circle attribution is unverified until the official dashboard and
   verification process confirm it.
 - Vercel project creation and DNS changes require the owner's account.
+
+---
+
+## 7. Real-money reserve vault upgrade path (ADR-0013)
+
+When promoting Base Mainnet from read-only to real-USDC synthetic stock trading:
+
+1. **External audit & legal review:** Complete an independent smart-contract audit of `KyroxMainnetVault.sol` and `KyroxSyntheticStock.sol`, and obtain legal sign-off for synthetic equity exposure. Record the audit report's SHA-256 hash.
+2. **Populate `packages/contracts/config/base-mainnet.json`:** Replace every zero-address placeholder with verified Chainlink Data Feed proxy addresses (from `data.chain.link` for Base Mainnet) and your deployed Safe multisig address (`admin`), `guardian`, and `reserveManager`.
+3. **Dry-run & deploy with hardware wallet or encrypted keystore (never `PRIVATE_KEY`):**
+   ```bash
+   cd packages/contracts
+   forge script script/DeployMainnet.s.sol --rpc-url "$BASE_MAINNET_RPC_URL" --ledger
+   # After reviewing the simulation, add --broadcast --verify
+   ```
+4. **Fund reserve & verify contracts:** Deposit initial USDC via `RESERVE_MANAGER_ROLE` and verify all contracts on BaseScan.
+5. **Update `deployments/base-mainnet.json`:** Set `status: "deployed"`, `writesEnabled: true`, `signerConfigured: false`, all verified contract/asset/feed addresses, and `ownerApproval: { approver, approvedAt, auditReportSha256, adrRef: "ADR-0013" }`.
+6. **Run the fail-closed readiness gate before enabling `MAINNET_WRITES_ENABLED=true`:**
+   ```bash
+   KYROX_CHAIN_ENV=base-mainnet NEXT_PUBLIC_CHAIN_ENV=base-mainnet \
+   MAINNET_READS_ENABLED=true MAINNET_WRITES_ENABLED=true \
+   BASE_MAINNET_RPC_URL=https://... pnpm mainnet:check
+   ```
+7. **Enable buys per asset from the Safe:** Call `setBuyEnabled(stock, true)` only after the reserve covers required collateral.

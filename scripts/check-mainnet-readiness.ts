@@ -8,10 +8,10 @@
  *   BASE_MAINNET_RPC_URL=https://... \
  *   pnpm mainnet:check
  */
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { BASE_MAINNET_CHAIN_ID, parseChainEnvironment } from "@kyrox/core";
+import { evaluateMainnetWriteReadiness, loadMainnetDeploymentManifest } from "@kyrox/protocol";
 
 interface Check {
   readonly id: string;
@@ -59,15 +59,11 @@ async function main(): Promise<void> {
     ok: parseChainEnvironment(process.env["NEXT_PUBLIC_CHAIN_ENV"]) === "base-mainnet",
     detail: "NEXT_PUBLIC_CHAIN_ENV must be base-mainnet for the mainnet project.",
   });
-  checks.push({
-    id: "writes",
-    ok: flag("MAINNET_WRITES_ENABLED", false) === false,
-    detail: "MAINNET_WRITES_ENABLED must be false in this release.",
-  });
+  const wantsWrites = flag("MAINNET_WRITES_ENABLED", false);
   checks.push({
     id: "reads",
     ok: flag("MAINNET_READS_ENABLED", false) === true,
-    detail: "MAINNET_READS_ENABLED should be true for the read-only balance surface.",
+    detail: "MAINNET_READS_ENABLED should be true for the Base Mainnet surface.",
   });
   checks.push({
     id: "builder-proof",
@@ -86,25 +82,37 @@ async function main(): Promise<void> {
         : `Remove signing material from this project: ${present.join(", ")}.`,
   });
 
-  const manifestPath = resolve("deployments/base-mainnet.json");
+  const manifestPath = resolve(
+    process.env["KYROX_MAINNET_MANIFEST_PATH"]?.trim() || "deployments/base-mainnet.json",
+  );
   try {
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-      chainId?: unknown;
-      status?: unknown;
-      writesEnabled?: unknown;
-      signerConfigured?: unknown;
-    };
+    const manifest = loadMainnetDeploymentManifest(manifestPath);
+    if (wantsWrites) {
+      const readiness = evaluateMainnetWriteReadiness(manifest);
+      checks.push({
+        id: "writes-gate",
+        ok: readiness.ready,
+        detail: readiness.ready
+          ? "Manifest is deployed, verified, and carries ownerApproval (ADR-0013)."
+          : `MAINNET_WRITES_ENABLED=true blocked: ${readiness.reasons.join(" ")}`,
+      });
+    } else {
+      checks.push({
+        id: "manifest",
+        ok:
+          manifest.chainId === BASE_MAINNET_CHAIN_ID &&
+          manifest.status === "read-only" &&
+          manifest.writesEnabled === false &&
+          manifest.signerConfigured === false,
+        detail: "deployments/base-mainnet.json must be chain 8453, read-only, with no signer.",
+      });
+    }
+  } catch (err) {
     checks.push({
       id: "manifest",
-      ok:
-        manifest.chainId === BASE_MAINNET_CHAIN_ID &&
-        manifest.status === "read-only" &&
-        manifest.writesEnabled === false &&
-        manifest.signerConfigured === false,
-      detail: "deployments/base-mainnet.json must be chain 8453, read-only, with no signer.",
+      ok: false,
+      detail: err instanceof Error ? err.message : "deployments/base-mainnet.json is invalid.",
     });
-  } catch {
-    checks.push({ id: "manifest", ok: false, detail: "deployments/base-mainnet.json is missing." });
   }
 
   const rpc = process.env["BASE_MAINNET_RPC_URL"]?.trim() ?? "";
@@ -142,7 +150,7 @@ async function main(): Promise<void> {
       {
         ok: failed.length === 0,
         chainId: BASE_MAINNET_CHAIN_ID,
-        mode: "read-only",
+        mode: wantsWrites ? "reserve-vault-writes" : "read-only",
         checks,
       },
       null,

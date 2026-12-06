@@ -117,6 +117,27 @@ export {
 export type { CreateQuoteOptions, Quote, QuoteRequest, TradeSide } from "./quote.js";
 
 export {
+  MAINNET_MAX_COLLATERAL_RATIO_BPS,
+  MAINNET_MAX_SPREAD_BPS,
+  MAINNET_MIN_COLLATERAL_RATIO_BPS,
+  MAINNET_SYNTHETIC_SYMBOLS,
+  MAINNET_TRADE_POLICY,
+  MAINNET_USDC_DECIMALS,
+  MAINNET_VAULT_BPS,
+  calculateMainnetBuyExecPrice,
+  calculateMainnetBuyStockOut,
+  calculateMainnetSellExecPrice,
+  calculateMainnetSellUsdcOut,
+  calculateMainnetSolvency,
+  normalizeFeedPriceToUsdc,
+} from "./mainnet-vault.js";
+export type {
+  MainnetLiabilityInput,
+  MainnetSolvencyResult,
+  MainnetSyntheticSymbol,
+} from "./mainnet-vault.js";
+
+export {
   SECONDS_PER_UTC_DAY,
   TESTNET_POLICY_CEILING,
   TESTNET_TRADE_POLICY,

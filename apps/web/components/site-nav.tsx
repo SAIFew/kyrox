@@ -12,6 +12,7 @@ import {
   CodeIcon,
   GridIcon,
   LayersIcon,
+  ShieldIcon,
   SparkIcon,
   CloseIcon,
   InfoIcon,
@@ -19,6 +20,7 @@ import {
 import { Logo } from "./logo";
 
 const PRIMARY = [
+  { href: "/mainnet", label: "Mainnet", icon: ShieldIcon },
   { href: "/markets", label: "Markets", icon: ChartIcon },
   { href: "/portfolio", label: "Portfolio", icon: GridIcon },
   { href: "/basket", label: "Basket", icon: LayersIcon },

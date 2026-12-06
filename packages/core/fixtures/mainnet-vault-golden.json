@@ -1,0 +1,53 @@
+{
+  "description": "Shared golden vectors for KyroxMainnetVault.sol and @kyrox/core mainnet-vault math.",
+  "vectors": [
+    {
+      "name": "buy-aapl-50bps-spread-8dp-feed",
+      "side": "buy",
+      "feedAnswer": "23000000000",
+      "feedDecimals": 8,
+      "stockDecimals": 18,
+      "spreadBps": 50,
+      "amountIn": "1000000000",
+      "expectedRefPriceUsdc": "230000000",
+      "expectedExecPriceUsdc": "231150000",
+      "expectedAmountOut": "4326195111399524118"
+    },
+    {
+      "name": "sell-aapl-50bps-spread-8dp-feed",
+      "side": "sell",
+      "feedAnswer": "23000000000",
+      "feedDecimals": 8,
+      "stockDecimals": 18,
+      "spreadBps": 50,
+      "amountIn": "4326195111399524118",
+      "expectedRefPriceUsdc": "230000000",
+      "expectedExecPriceUsdc": "228850000",
+      "expectedAmountOut": "990049751"
+    },
+    {
+      "name": "buy-odd-feed-price-rounds-up",
+      "side": "buy",
+      "feedAnswer": "19999999999",
+      "feedDecimals": 8,
+      "stockDecimals": 18,
+      "spreadBps": 100,
+      "amountIn": "500000000",
+      "expectedRefPriceUsdc": "200000000",
+      "expectedExecPriceUsdc": "202000000",
+      "expectedAmountOut": "2475247524752475247"
+    },
+    {
+      "name": "sell-odd-feed-price-rounds-down",
+      "side": "sell",
+      "feedAnswer": "19999999999",
+      "feedDecimals": 8,
+      "stockDecimals": 18,
+      "spreadBps": 100,
+      "amountIn": "2000000000000000000",
+      "expectedRefPriceUsdc": "199999999",
+      "expectedExecPriceUsdc": "197999999",
+      "expectedAmountOut": "395999998"
+    }
+  ]
+}
