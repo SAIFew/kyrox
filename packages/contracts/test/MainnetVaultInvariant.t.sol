@@ -95,6 +95,13 @@ contract KyroxMainnetVaultInvariantTest is MainnetVaultBase {
         targetContract(address(handler));
     }
 
+    /// @notice The campaign must exercise successful state transitions; an
+    /// all-revert run is not allowed to satisfy the accounting invariants.
+    function afterInvariant() public view {
+        assertGt(handler.ghostBuys(), 0);
+        assertGt(handler.ghostSells(), 0);
+    }
+
     /// @notice Every USDC unit in the vault is explained by reserve + buys - sells.
     function invariant_usdcAccounting() public view {
         assertEq(

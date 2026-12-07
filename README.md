@@ -1,13 +1,13 @@
 # KYROX
 
-Unified monorepo for the **KYROX** Base Sepolia testnet platform: consumer web application, static marketing website, deterministic TypeScript quote and policy core, price ingestion and trade-intent services, Foundry smart contracts, Python Model Context Protocol (MCP) server, and standalone Remotion media projects.
+Unified monorepo for the **KYROX** platform: Base Sepolia consumer/testnet application, gated Base Mainnet reserve-vault implementation and read-only console, static marketing website, deterministic TypeScript quote and policy core, price ingestion and trade-intent services, Foundry smart contracts, Python Model Context Protocol (MCP) server, and standalone Remotion media projects.
 
 > **Current Status (Base Sepolia testnet + Base Mainnet read-only):**
 >
-> - **TypeScript Application & Foundry Contracts:** Phase 1 complete locally; current Foundry suite has `95` passing tests. The current working tree passes `493` Vitest tests with `23` environment-gated skips, plus `11` PostgreSQL integration tests and local runtime smoke checks. Release still requires the live Sepolia deployment and checklist in [RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md). No Base Sepolia contract deployment and no live price publication exist yet (`deployments/base-sepolia.json` is `"status": "unpopulated"`).
-> - **Base Mainnet read-only release:** chain `8453`, real JSON-RPC wallet balances at `/mainnet`, and an ERC-8021 schema-0 encoder. No signer, transaction preparation, approval, swap, or broadcast path exists; `MAINNET_WRITES_ENABLED` must stay `false` and setting it `true` is a startup error. Two Vercel projects deploy from `main` (testnet) and `mainnet` (read-only). See [docs/MAINNET_READ_ONLY_RUNBOOK.md](docs/MAINNET_READ_ONLY_RUNBOOK.md).
+> - **TypeScript Application & Foundry Contracts:** The current working tree passes `140` Foundry tests and `550` Vitest tests with `23` environment-gated skips, plus PostgreSQL integration tests and local runtime/fork smoke checks. The Base Sepolia release still requires the live deployment and checklist in [RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md); `deployments/base-sepolia.json` remains `"status": "unpopulated"`.
+> - **Base Mainnet:** chain `8453`, real JSON-RPC wallet and reserve-vault reads at `/mainnet`, and an ERC-8021 schema-0 encoder. The ADR-0013 reserve vault, deployment script, write gate, and unsigned-calldata preparation are implemented and fork-rehearsed, but **not activated**: no vault is deployed, `deployments/base-mainnet.json` is `"status": "read-only"`, and every mainnet write route returns `403 mainnet_read_only` until audit, legal, Safe, reserve, on-chain readiness, and written owner approval are complete. See [ADR-0013](docs/adr/0013-base-mainnet-reserve-vault-and-write-gate.md) and [docs/MAINNET_READ_ONLY_RUNBOOK.md](docs/MAINNET_READ_ONLY_RUNBOOK.md).
 > - **Python MCP Server (`services/mcp-server`):** `v0.1.0` complete (`7` registered STDIO MCP tools, deterministic 50-token transfer policy gate, fail-closed redacted JSONL audit logging, installable wheel/sdist, and `407` automated pytest tests passing in the locked local environment).
-> - **Non-Custodial Boundary:** Testnet and local mock/Anvil fixtures only for writes. No component holds private keys, signs transactions, broadcasts transactions, or supports real-money trading.
+> - **Non-Custodial Boundary:** Testnet and local fork/mock fixtures only for writes today. No component holds private keys, signs transactions, broadcasts transactions, or supports real-money trading while the mainnet gates are inactive.
 
 ---
 
@@ -15,7 +15,7 @@ Unified monorepo for the **KYROX** Base Sepolia testnet platform: consumer web a
 
 **Public preview URL:** <https://kyrox-dun.vercel.app> — Vercel project `kyrox` (root directory `apps/web`, Node 24, pnpm workspace). This is a live web deployment of a **simulated venue**, not a live Base Sepolia trading deployment.
 
-**Base Mainnet read-only project:** <https://kyrox-mainnet.vercel.app> — Vercel project `kyrox-mainnet`, deployed from branch `mainnet`. It exposes real Base Mainnet balance reads at `/mainnet` and blocks every write. The testnet project deploys from `main`. Full setup, redeploy, and owner-approval details are in [docs/MAINNET_READ_ONLY_RUNBOOK.md](docs/MAINNET_READ_ONLY_RUNBOOK.md).
+**Base Mainnet reserve console:** <https://kyrox-mainnet.vercel.app> — Vercel project `kyrox-mainnet`, deployed from branch `mainnet`. It exposes real Base Mainnet balance and vault-readiness reads at `/mainnet`; write preparation stays blocked until the ADR-0013 gates are active. The testnet project deploys from `main`. Full setup, redeploy, rehearsal, and owner-approval details are in [docs/MAINNET_READ_ONLY_RUNBOOK.md](docs/MAINNET_READ_ONLY_RUNBOOK.md).
 
 The consumer application ships with a first-class **simulated preview** mode. It runs without PostgreSQL, a loopback Anvil node, or a deployed exchange, and every price, balance, and fill is labelled `simulated` in the interface.
 
@@ -82,7 +82,7 @@ kyrox/
 │   ├── agent/                  Read/quote-only consumer assistant policy scaffold (@kyrox/agent)
 │   └── indexer/                Phase 2 on-chain event indexer scaffold (@kyrox/indexer)
 ├── deployments/
-│   ├── base-mainnet.json       Base Mainnet read-only manifest (no contracts, no signer)
+│   ├── base-mainnet.json       Base Mainnet manifest (read-only; vault not deployed; no signer)
 │   └── base-sepolia.json       Base Sepolia deployment manifest (intentionally unpopulated)
 ├── scripts/                    Deployment dry-run, verification, local bootstrap, Postgres/Anvil & secret scan scripts
 ├── docs/
@@ -186,8 +186,9 @@ cp .env.example .env.local
 | `pnpm check`               | Run lint, format check, typecheck, test, web build, and marketing build            |
 | `pnpm migrate`             | Apply Drizzle migrations via `DIRECT_DATABASE_URL`, falling back to `DATABASE_URL` |
 | `pnpm scan:secrets`        | Full-history and tracked working-tree secret scan                                  |
-| `pnpm mainnet:check`       | Fail-closed Base Mainnet read-only configuration and RPC chain-id check            |
-| `pnpm verify:live`         | Live smoke test for both public deployments (read-only, no funds)                  |
+| `pnpm mainnet:check`       | Fail-closed Base Mainnet read-only and write-activation readiness gate             |
+| `pnpm mainnet:rehearse`    | Base fork deployment/lifecycle rehearsal (no broadcast, no signing key)            |
+| `pnpm verify:live`         | Live smoke test for both public deployments (no funds)                             |
 | `pnpm local:e2e`           | Disposable Anvil + PostgreSQL + Next.js API and Playwright acceptance journey      |
 | `pnpm test:postgres`       | PostgreSQL integration suite (requires `KYROX_TEST_DATABASE_URL`)                  |
 | `pnpm test:postgres:local` | Provisions a disposable `/tmp` PostgreSQL cluster and runs `test:postgres`         |
@@ -328,7 +329,7 @@ Root ESLint and Prettier gates cover product source in `apps/`, `packages/`, `se
 ## What Is Not Implemented Yet
 
 - Base Sepolia contract deployment, live price publication, an exchange-market calendar, or CDP embedded wallets.
-- Base Mainnet writes. The mainnet release is read-only by design; enabling a single approved transaction requires a new ADR, a reviewed signer path, and written owner approval.
+- Activated Base Mainnet writes. The reserve-vault code, deployment script, fail-closed gate, and non-broadcast fork rehearsal are implemented, but no vault is deployed and no write is enabled. Activation requires the external audit, legal sign-off, Safe/reserve setup, on-chain readiness gate, and written owner approval; KYROX never adds a server-side signer.
 - Durable event indexer (`services/indexer`, Phase 2) and consumer agent tools (`services/agent`, Phase 4); both remain scaffolds.
 - Production-grade distributed rate limiting (currently in-memory), trusted-proxy handling, and MFA/admin UI.
 - Remote HTTP/SSE transport for `services/mcp-server` (currently local STDIO only).

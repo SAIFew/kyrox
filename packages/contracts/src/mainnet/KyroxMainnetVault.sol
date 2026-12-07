@@ -27,8 +27,9 @@ import { KyroxSyntheticStock } from "./KyroxSyntheticStock.sol";
 ///   at or below the reference price keeps the vault solvent (ratio >= 1).
 /// - A spread on both sides blunts oracle-latency arbitrage. It MUST exceed the
 ///   feed deviation threshold configured by Chainlink.
-/// - Per-asset supply caps, per-trade caps and per-address daily caps bound the
-///   exposure of a single trade, address and asset.
+/// - Per-asset supply caps, per-trade caps and per-address daily buy caps bound
+///   exposure. Sells keep the per-trade cap but do not consume the daily buy
+///   allowance, so risk-reducing redemptions cannot be trapped by buy volume.
 /// - Newly listed assets start with buys disabled; the admin (a Safe) enables
 ///   them after the reserve is funded and the owner approval is recorded.
 contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
@@ -100,6 +101,7 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
         uint256 maxPriceUsdc,
         uint256 supplyCap
     );
+    event AssetFeedUpdated(address indexed stock, address indexed feed, uint8 feedDecimals);
     event BuyEnabledSet(address indexed stock, bool enabled);
     event RiskParamsUpdated(
         uint16 spreadBps, uint32 collateralRatioBps, uint256 maxTradeUsdc, uint256 dailyLimitUsdc
@@ -130,6 +132,7 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
     error TooManyAssets();
     error AssetAlreadyListed(address stock);
     error AssetNotListed(address stock);
+    error BuyMustBeDisabled(address stock);
     error BuyDisabled(address stock);
     error SequencerDown();
     error SequencerGracePeriod(uint256 upSince);
@@ -232,6 +235,20 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
         emit AssetParamsUpdated(stock, maxFeedAgeSeconds, minPriceUsdc, maxPriceUsdc, supplyCap);
     }
 
+    /// @notice Replace a broken or deprecated price feed. Buys must be disabled
+    /// first so the Safe cannot change the execution price of an open buy market.
+    /// Holders can redeem against the replacement feed once it is healthy.
+    function setAssetFeed(address stock, address feed) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        Asset storage asset = _requireListedStorage(stock);
+        if (feed == address(0)) revert ZeroAddress();
+        if (asset.buyEnabled) revert BuyMustBeDisabled(stock);
+        uint8 feedDecimals = AggregatorV3Interface(feed).decimals();
+        if (feedDecimals > 18) revert InvalidFeedDecimals(feedDecimals);
+        asset.feed = AggregatorV3Interface(feed);
+        asset.feedDecimals = feedDecimals;
+        emit AssetFeedUpdated(stock, feed, feedDecimals);
+    }
+
     /// @notice Enable or disable buys. Sells stay available so holders can exit.
     function setBuyEnabled(address stock, bool enabled) external {
         Asset storage asset = _requireListedStorage(stock);
@@ -267,8 +284,9 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
         emit ReserveDeposited(msg.sender, amount);
     }
 
-    /// @notice Withdraw USDC above the required collateral. Valuation is strict:
-    /// a stale or invalid feed values its supply at `maxPriceUsdc`.
+    /// @notice Withdraw USDC above the required collateral. Every supply-bearing
+    /// feed must be fresh, valid, and in-band; stale/out-of-band prices cannot
+    /// create withdrawable excess.
     function withdrawExcessReserve(address to, uint256 amount)
         external
         nonReentrant
@@ -277,6 +295,7 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
         if (to == address(0)) revert ZeroAddress();
         if (amount == 0) revert ZeroAmount();
         _requireSequencerUp();
+        _requireFreshPricesForSupply();
         Solvency memory s = solvency();
         if (amount > s.excess) revert InsufficientReserve(amount, s.excess);
         usdc.safeTransfer(to, amount);
@@ -309,11 +328,12 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
             uint256 newSupply = IERC20(stock).totalSupply() + stockOut;
             if (newSupply > asset.supplyCap) revert SupplyCapExceeded(newSupply, asset.supplyCap);
         }
-        _consumeLimits(usdcIn);
+        _consumeLimits(usdcIn, true);
         _pullUsdc(msg.sender, usdcIn);
         _mintChecked(stock, msg.sender, stockOut);
 
         {
+            _requireFreshPricesForSupply();
             Solvency memory s = solvency();
             if (!s.solvent) revert Undercollateralized(s.reserve, s.requiredReserve);
         }
@@ -343,7 +363,7 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
             uint256 available = usdc.balanceOf(address(this));
             if (usdcOut > available) revert InsufficientReserve(usdcOut, available);
         }
-        _consumeLimits(usdcOut);
+        _consumeLimits(usdcOut, false);
         _pullAndBurnChecked(stock, msg.sender, stockIn);
         usdc.safeTransfer(msg.sender, usdcOut);
 
@@ -356,7 +376,8 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
     // Views
     // ---------------------------------------------------------------------
 
-    /// @notice Exact buy output at the current feed price. Reverts if not tradable.
+    /// @notice Price-only buy quote. Execution checks (pause, buy enablement,
+    /// limits, supply cap, reserve and solvency) are not simulated.
     function quoteBuy(address stock, uint256 usdcIn) external view returns (uint256) {
         Asset memory asset = _requireListed(stock);
         (uint256 refPrice,,) = _tradePrice(asset, true);
@@ -364,7 +385,8 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
         return Math.mulDiv(usdcIn, 10 ** uint256(asset.stockDecimals), execPrice);
     }
 
-    /// @notice Exact sell output at the current feed price. Reverts if not tradable.
+    /// @notice Price-only sell quote. Execution checks (pause, limits and
+    /// available reserve) are not simulated.
     function quoteSell(address stock, uint256 stockIn) external view returns (uint256) {
         Asset memory asset = _requireListed(stock);
         (uint256 refPrice,,) = _tradePrice(asset, false);
@@ -446,11 +468,12 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
         if (!a.listed) revert AssetNotListed(stock);
     }
 
-    function _consumeLimits(uint256 usdcNotional) private {
+    function _consumeLimits(uint256 usdcNotional, bool consumeDailyBuyAllowance) private {
         RiskParams memory risk = _risk;
         if (usdcNotional > risk.maxTradeUsdc) {
             revert TradeTooLarge(usdcNotional, risk.maxTradeUsdc);
         }
+        if (!consumeDailyBuyAllowance) return;
         uint256 day = currentDay();
         uint256 used = dailyVolume[msg.sender][day] + usdcNotional;
         if (used > risk.dailyLimitUsdc) revert DailyLimitExceeded(used, risk.dailyLimitUsdc);
@@ -478,6 +501,18 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
         uint256 received = token.balanceOf(address(this)) - before;
         if (received != amount) revert UnexpectedTransferAmount(amount, received);
         KyroxSyntheticStock(stock).burnByVault(address(this), amount);
+    }
+
+    /// @dev State-changing solvency checks must not value a stale or out-of-band
+    /// feed at a configured maximum that is below its last actual answer. Require
+    /// a fresh, valid, in-band price for every outstanding synthetic supply.
+    function _requireFreshPricesForSupply() private view {
+        uint256 length = _assetList.length;
+        for (uint256 i = 0; i < length; ++i) {
+            address stock = _assetList[i];
+            if (IERC20(stock).totalSupply() == 0) continue;
+            _tradePrice(_assets[stock], true);
+        }
     }
 
     function _requireSequencerUp() private view {

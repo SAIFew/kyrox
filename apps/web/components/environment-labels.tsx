@@ -26,7 +26,7 @@ export function LandingNetworkLabel() {
   return (
     <span>
       {environment?.mode === "base-mainnet"
-        ? "Base Mainnet · read-only release"
+        ? "Base Mainnet · reserve console"
         : environment?.mode === "demo"
           ? "Demo workflow · Base Sepolia labels"
           : environment === null

@@ -9,8 +9,9 @@ import {
 } from "@/lib/server/http";
 import {
   MainnetInputError,
+  MainnetTradeUnavailableError,
   MainnetWriteBlockedError,
-  assertWritesAllowed,
+  assertMainnetVaultWritesAllowed,
   prepareMainnetVaultTrade,
 } from "@/lib/server/mainnet";
 import { readJsonObject, stringField } from "@/lib/server/request";
@@ -27,7 +28,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const correlationId = requestId();
   try {
-    assertWritesAllowed();
+    assertMainnetVaultWritesAllowed();
     if (!evaluateSameOrigin(req).allowed) {
       return error("Cross-origin request rejected.", 403, "origin", correlationId);
     }
@@ -41,9 +42,16 @@ export async function POST(req: Request) {
     }
     const symbol = stringField(body, "symbol", { maximumLength: 16 });
     const amountIn = stringField(body, "amountIn", { maximumLength: 78 });
-    const slippageBps = typeof body["slippageBps"] === "number" ? body["slippageBps"] : 50;
-    const deadlineSeconds =
-      typeof body["deadlineSeconds"] === "number" ? body["deadlineSeconds"] : 300;
+    const slippageRaw = body["slippageBps"];
+    if (slippageRaw !== undefined && typeof slippageRaw !== "number") {
+      return error("slippageBps must be a number.", 400, "invalid_slippage", correlationId);
+    }
+    const deadlineRaw = body["deadlineSeconds"];
+    if (deadlineRaw !== undefined && typeof deadlineRaw !== "number") {
+      return error("deadlineSeconds must be a number.", 400, "invalid_deadline", correlationId);
+    }
+    const slippageBps = slippageRaw ?? 50;
+    const deadlineSeconds = deadlineRaw ?? 300;
 
     const prepared = await prepareMainnetVaultTrade({
       side: sideRaw,
@@ -58,6 +66,9 @@ export async function POST(req: Request) {
   } catch (err) {
     if (err instanceof MainnetWriteBlockedError) {
       return error(err.message, 403, err.code, correlationId);
+    }
+    if (err instanceof MainnetTradeUnavailableError) {
+      return error(err.message, 409, err.code, correlationId);
     }
     if (err instanceof MainnetInputError) {
       return error(err.message, 400, err.code, correlationId);

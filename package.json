@@ -25,6 +25,7 @@
     "price:ingest:e2e": "bash scripts/ingest-e2e.sh",
     "price:verify-publication": "tsx services/price/src/cli/verify-main.ts",
     "mainnet:check": "tsx scripts/check-mainnet-readiness.ts",
+    "mainnet:rehearse": "bash scripts/rehearse-mainnet-fork.sh",
     "verify:live": "node scripts/verify-live-deployments.mjs",
     "deploy:sepolia:dry-run": "tsx scripts/deploy-sepolia.ts",
     "verify:sepolia-deployment": "tsx scripts/verify-sepolia-deployment.ts",

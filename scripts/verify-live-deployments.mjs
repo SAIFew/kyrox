@@ -95,6 +95,34 @@ async function main() {
     `HTTP ${prepare.status}, code=${prepare.body.code}`,
   );
 
+  const vault = await jsonFetch(`${MAINNET}/api/mainnet/vault`);
+  record(
+    "mainnet-vault-status",
+    vault.status === 200 &&
+      vault.body.chainId === 8453 &&
+      vault.body.deployed === false &&
+      vault.body.writesActive === false &&
+      Array.isArray(vault.body.readinessReasons) &&
+      vault.body.readinessReasons.length > 0,
+    `HTTP ${vault.status}, deployed=${vault.body.deployed}, writesActive=${vault.body.writesActive}`,
+  );
+
+  const vaultPrepare = await jsonFetch(`${MAINNET}/api/mainnet/trades/prepare`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: MAINNET },
+    body: JSON.stringify({
+      side: "buy",
+      symbol: "kAAPL",
+      amountIn: "100000000",
+      slippageBps: 50,
+    }),
+  });
+  record(
+    "mainnet-vault-write-guard",
+    vaultPrepare.status === 403 && vaultPrepare.body.code === "mainnet_read_only",
+    `HTTP ${vaultPrepare.status}, code=${vaultPrepare.body.code}`,
+  );
+
   const testnet = await jsonFetch(`${TESTNET}/api/status`);
   const testEnv = testnet.body.environment ?? {};
   record(

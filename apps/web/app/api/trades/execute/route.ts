@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   try {
     if (isBaseMainnetDeployment()) {
       return error(
-        "Base Mainnet is read-only in this release. No transaction is prepared, signed, or broadcast.",
+        "Base Mainnet uses the reserve-vault preparation route; this legacy trade route is disabled.",
         403,
         "mainnet_read_only",
         correlationId,

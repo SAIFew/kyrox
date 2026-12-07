@@ -1,8 +1,10 @@
 {
   "_comment": [
     "Base Mainnet deployment config for KyroxMainnetVault. Reviewed by the owner before any broadcast.",
-    "Every address MUST be verified against official sources (circle.com, docs.chain.link / data.chain.link, your Safe UI).",
-    "Zero addresses are deliberate placeholders: the deploy script refuses to run until they are replaced.",
+    "Every address MUST be verified against official sources (circle.com, docs.base.org, data.chain.link, your Safe UI).",
+    "Feed addresses were cross-checked read-only against https://api.coinbase.com/v1/tokenized-stocks/nav-feeds and Base Mainnet latestRoundData on 2026-12-07; re-verify immediately before deployment.",
+    "These are Coinbase B20 total-return NAV feeds (24/5, 8 decimals, 0.5% deviation / 24-hour heartbeat), not raw share-price feeds. Trading halts while a feed is stale, including weekends, holidays, and issuer pauses.",
+    "The admin, guardian, and reserveManager zero addresses are deliberate placeholders: the deploy script refuses to run until they are replaced.",
     "maxFeedAgeSeconds must be >= the feed heartbeat documented on data.chain.link, and spreadBps must exceed the feed deviation threshold.",
     "Prices are 6-decimal USDC per whole token. supplyCapWholeTokens is per asset."
   ],
@@ -22,8 +24,10 @@
     {
       "symbol": "kAAPL",
       "name": "KYROX Synthetic Apple",
-      "feed": "0x0000000000000000000000000000000000000000",
-      "maxFeedAgeSeconds": 3600,
+      "feed": "0x787f13dEa48Db0897CbCDD985de77809D837F988",
+      "feedDecimals": 8,
+      "feedDescription": "Coinbase AAPL",
+      "maxFeedAgeSeconds": 86400,
       "minPriceUsdc": 50000000,
       "maxPriceUsdc": 1000000000,
       "supplyCapWholeTokens": 500
@@ -31,8 +35,10 @@
     {
       "symbol": "kNVDA",
       "name": "KYROX Synthetic NVIDIA",
-      "feed": "0x0000000000000000000000000000000000000000",
-      "maxFeedAgeSeconds": 3600,
+      "feed": "0x04689a41629776563E6822F76f2e57D148d28513",
+      "feedDecimals": 8,
+      "feedDescription": "Coinbase NVDA",
+      "maxFeedAgeSeconds": 86400,
       "minPriceUsdc": 20000000,
       "maxPriceUsdc": 1000000000,
       "supplyCapWholeTokens": 500
@@ -40,8 +46,10 @@
     {
       "symbol": "kMSFT",
       "name": "KYROX Synthetic Microsoft",
-      "feed": "0x0000000000000000000000000000000000000000",
-      "maxFeedAgeSeconds": 3600,
+      "feed": "0xeB10A6c9aa7E537aEd766C08c35Dae35B321b18c",
+      "feedDecimals": 8,
+      "feedDescription": "Coinbase MSFT",
+      "maxFeedAgeSeconds": 86400,
       "minPriceUsdc": 100000000,
       "maxPriceUsdc": 2000000000,
       "supplyCapWholeTokens": 250
@@ -49,8 +57,10 @@
     {
       "symbol": "kGOOGL",
       "name": "KYROX Synthetic Alphabet",
-      "feed": "0x0000000000000000000000000000000000000000",
-      "maxFeedAgeSeconds": 3600,
+      "feed": "0x5bF49E0ffA937CE2FfF033c739aD7C634c4D34F2",
+      "feedDecimals": 8,
+      "feedDescription": "Coinbase GOOGL",
+      "maxFeedAgeSeconds": 86400,
       "minPriceUsdc": 50000000,
       "maxPriceUsdc": 1000000000,
       "supplyCapWholeTokens": 500
@@ -58,8 +68,10 @@
     {
       "symbol": "kAMZN",
       "name": "KYROX Synthetic Amazon",
-      "feed": "0x0000000000000000000000000000000000000000",
-      "maxFeedAgeSeconds": 3600,
+      "feed": "0x06A8E4b3aBB3B7543d8396FB2B763d22820cB295",
+      "feedDecimals": 8,
+      "feedDescription": "Coinbase AMZN",
+      "maxFeedAgeSeconds": 86400,
       "minPriceUsdc": 50000000,
       "maxPriceUsdc": 1000000000,
       "supplyCapWholeTokens": 500
@@ -67,8 +79,10 @@
     {
       "symbol": "kTSLA",
       "name": "KYROX Synthetic Tesla",
-      "feed": "0x0000000000000000000000000000000000000000",
-      "maxFeedAgeSeconds": 3600,
+      "feed": "0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4",
+      "feedDecimals": 8,
+      "feedDescription": "Coinbase TSLA",
+      "maxFeedAgeSeconds": 86400,
       "minPriceUsdc": 50000000,
       "maxPriceUsdc": 2000000000,
       "supplyCapWholeTokens": 250
@@ -76,8 +90,10 @@
     {
       "symbol": "kMETA",
       "name": "KYROX Synthetic Meta",
-      "feed": "0x0000000000000000000000000000000000000000",
-      "maxFeedAgeSeconds": 3600,
+      "feed": "0x6526aE6797A76123638b863AeE4dD27Ba4E4b27D",
+      "feedDecimals": 8,
+      "feedDescription": "Coinbase META",
+      "maxFeedAgeSeconds": 86400,
       "minPriceUsdc": 100000000,
       "maxPriceUsdc": 3000000000,
       "supplyCapWholeTokens": 200

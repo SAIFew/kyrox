@@ -49,6 +49,7 @@ describe("mainnet flags", () => {
 
   it("refuses to start a mainnet deployment with writes enabled", () => {
     vi.stubEnv("KYROX_CHAIN_ENV", "base-mainnet");
+    vi.stubEnv("MAINNET_READS_ENABLED", "true");
     vi.stubEnv("MAINNET_WRITES_ENABLED", "true");
     expect(() => assertMainnetWriteConfiguration()).toThrow(/Owner approval/);
   });
@@ -142,6 +143,7 @@ describe("mainnet route guards", () => {
     "../app/api/trades/execute/route.js",
     "../app/api/trades/submitted/route.js",
     "../app/api/trades/basket/route.js",
+    "../app/api/mainnet/trades/prepare/route.js",
   ] as const;
 
   it.each(routes)("returns 403 mainnet_read_only from %s", async (path) => {
@@ -154,6 +156,25 @@ describe("mainnet route guards", () => {
         method: "POST",
         headers: { "content-type": "application/json", origin: "https://kyrox.example" },
         body: "{}",
+      }),
+    );
+    expect(response.status).toBe(403);
+    const payload = (await response.json()) as { code?: string };
+    expect(payload.code).toBe("mainnet_read_only");
+  });
+
+  it("never prepares mainnet vault calldata from a non-mainnet environment", async () => {
+    vi.stubEnv("KYROX_CHAIN_ENV", "base-sepolia");
+    vi.stubEnv("MAINNET_READS_ENABLED", "true");
+    vi.stubEnv("MAINNET_WRITES_ENABLED", "true");
+    const route = (await import("../app/api/mainnet/trades/prepare/route.js")) as {
+      POST: (request: Request) => Promise<Response>;
+    };
+    const response = await route.POST(
+      new Request("https://kyrox.example/api/mainnet/trades/prepare", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://kyrox.example" },
+        body: JSON.stringify({ side: "buy", symbol: "kAAPL", amountIn: "100000000" }),
       }),
     );
     expect(response.status).toBe(403);
@@ -257,6 +278,7 @@ describe("mainnet vault gate and unsigned calldata preparation (ADR-0013)", () =
       );
 
       vi.stubEnv("KYROX_CHAIN_ENV", "base-mainnet");
+      vi.stubEnv("MAINNET_READS_ENABLED", "true");
       vi.stubEnv("MAINNET_WRITES_ENABLED", "true");
       vi.stubEnv("KYROX_MAINNET_MANIFEST_PATH", manifestPath);
 
@@ -265,7 +287,38 @@ describe("mainnet vault gate and unsigned calldata preparation (ADR-0013)", () =
 
       const mockClient = {
         getChainId: vi.fn().mockResolvedValue(8453),
-        readContract: vi.fn().mockResolvedValue(432_619_511_139_952_411n),
+        getBlockNumber: vi.fn().mockResolvedValue(67_000_000n),
+        getCode: vi.fn().mockResolvedValue("0x6000"),
+        readContract: vi.fn().mockImplementation(({ functionName }: { functionName: string }) => {
+          if (functionName === "usdc") {
+            return Promise.resolve("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
+          }
+          if (functionName === "sequencerUptimeFeed") {
+            return Promise.resolve("0xBCF85224fc0756B9Fa45aA7892530B47e10b6433");
+          }
+          if (functionName === "paused") return Promise.resolve(false);
+          if (functionName === "hasRole") return Promise.resolve(true);
+          if (functionName === "riskParams") {
+            return Promise.resolve([100, 15_000, 1_000_000_000n, 5_000_000_000n]);
+          }
+          if (functionName === "assetConfig") {
+            return Promise.resolve([
+              true,
+              true,
+              18,
+              8,
+              86_400,
+              "0x4444444444444444444444444444444444444444",
+              1n,
+              10_000_000_000n,
+              1_000_000_000_000_000_000_000n,
+            ]);
+          }
+          if (functionName === "quoteBuy") {
+            return Promise.resolve(432_619_511_139_952_411n);
+          }
+          return Promise.reject(new Error(`Unexpected read: ${functionName}`));
+        }),
       };
       const prepared = await prepareMainnetVaultTrade(
         {
@@ -290,6 +343,31 @@ describe("mainnet vault gate and unsigned calldata preparation (ADR-0013)", () =
       expect(prepared.approveTx.to).toBe("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
       expect(prepared.tradeTx.to).toBe("0x1111111111111111111111111111111111111111");
       expect(prepared.deadline).toBe(1_700_000_300);
+
+      // A shared deployed manifest must never activate mainnet calldata from
+      // another app environment, even with the write flag present.
+      vi.stubEnv("KYROX_CHAIN_ENV", "base-sepolia");
+      await expect(
+        prepareMainnetVaultTrade(
+          {
+            side: "buy",
+            symbol: "kAAPL",
+            amountIn: "100000000",
+            slippageBps: 50,
+            deadlineSeconds: 300,
+          },
+          {
+            nowSeconds: 1_700_000_000,
+            client: mockClient as unknown as Parameters<
+              typeof prepareMainnetVaultTrade
+            >[1] extends {
+              readonly client?: infer C;
+            }
+              ? C
+              : never,
+          },
+        ),
+      ).rejects.toThrow(MainnetWriteBlockedError);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

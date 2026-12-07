@@ -35,10 +35,10 @@ export default function LegalPage() {
       <div className="callout callout-safe">
         <ShieldIcon size={17} />
         <p>
-          <strong>Base Mainnet read-only release.</strong> The separate mainnet deployment can read
-          real ETH, USDC, WETH, cbBTC, AERO and VIRTUAL balances for any public address. It never
-          prepares, signs, estimates gas for, or broadcasts a transaction. Market data and demo
-          portfolios remain simulated. See the{" "}
+          <strong>Base Mainnet reserve console.</strong> The separate mainnet deployment can read
+          real ETH, USDC, WETH, cbBTC, AERO and VIRTUAL balances for any public address. Trade
+          preparation remains disabled unless the deployed, audited, owner-approved vault gates are
+          active. Market data and demo portfolios remain simulated. See the{" "}
           <Link className="text-link" href="/mainnet">
             Base Mainnet console
           </Link>

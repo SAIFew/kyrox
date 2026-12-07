@@ -223,6 +223,47 @@ contract KyroxMainnetVaultTest is MainnetVaultBase {
         vault.buy(bob, 100e6, 0, block.timestamp);
     }
 
+    function test_stateChangingChecks_requireEverySupplyFeedFresh() public {
+        uint256 aaplStock = _buy(alice, 1_000e6);
+
+        MockAggregator secondFeed = new MockAggregator(8);
+        secondFeed.set(100e8, block.timestamp);
+        KyroxSyntheticStock second = new KyroxSyntheticStock("x", "kX", 18, admin);
+        vm.startPrank(admin);
+        second.grantRole(second.VAULT_ROLE(), address(vault));
+        vault.listAsset(address(second), address(secondFeed), MAX_FEED_AGE, 1e6, 10_000e6, 1e30);
+        vault.setBuyEnabled(address(second), true);
+        vm.stopPrank();
+
+        vm.startPrank(alice);
+        second.approve(address(vault), type(uint256).max);
+        vault.buy(address(second), 100e6, 0, block.timestamp);
+        vm.stopPrank();
+        assertGt(second.totalSupply(), 0);
+
+        uint256 staleAt = block.timestamp - MAX_FEED_AGE - 1;
+        secondFeed.set(100e8, staleAt);
+
+        vm.prank(alice);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                KyroxMainnetVault.StaleFeed.selector, address(secondFeed), staleAt
+            )
+        );
+        vault.buy(address(kAAPL), 100e6, 0, block.timestamp);
+
+        vm.prank(treasury);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                KyroxMainnetVault.StaleFeed.selector, address(secondFeed), staleAt
+            )
+        );
+        vault.withdrawExcessReserve(treasury, 1);
+
+        // The fresh asset's holders can still exit even while another feed is stale.
+        assertGt(_sell(alice, aaplStock), 0);
+    }
+
     // ---------------------------------------------------------------- oracle
 
     function test_trade_revertsWhenSequencerDown() public {
@@ -414,6 +455,75 @@ contract KyroxMainnetVaultTest is MainnetVaultBase {
         vm.prank(alice);
         vm.expectRevert();
         vault.withdrawExcessReserve(alice, 1e6);
+    }
+
+    function test_withdrawExcess_requiresFreshInBandPrices() public {
+        _buy(alice, 1_000e6);
+        uint256 reserveBefore = usdc.balanceOf(address(vault));
+
+        aaplFeed.set(20_000e8, block.timestamp);
+        vm.prank(treasury);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                KyroxMainnetVault.PriceOutsideBounds.selector, 20_000e6, 1e6, 10_000e6
+            )
+        );
+        vault.withdrawExcessReserve(treasury, 1);
+
+        uint256 updatedAt = block.timestamp - MAX_FEED_AGE - 1;
+        aaplFeed.set(20_000e8, updatedAt);
+        vm.prank(treasury);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                KyroxMainnetVault.StaleFeed.selector, address(aaplFeed), updatedAt
+            )
+        );
+        vault.withdrawExcessReserve(treasury, 1);
+
+        aaplFeed.setRevert(true);
+        vm.prank(treasury);
+        vm.expectRevert();
+        vault.withdrawExcessReserve(treasury, 1);
+        assertEq(usdc.balanceOf(address(vault)), reserveBefore);
+    }
+
+    function test_sell_doesNotConsumeDailyBuyAllowance() public {
+        uint256 first = _buy(alice, 10_000e6);
+        uint256 second = _buy(alice, 10_000e6);
+        uint256 day = vault.currentDay();
+        assertEq(vault.dailyVolume(alice, day), 20_000e6);
+
+        // The daily buy allowance is now full, but the holder can still exit.
+        // Split the redemption to respect the per-trade cap.
+        uint256 total = first + second;
+        assertGt(_sell(alice, total / 2), 0);
+        assertGt(_sell(alice, total - total / 2), 0);
+        assertEq(kAAPL.totalSupply(), 0);
+        assertEq(vault.dailyVolume(alice, day), 20_000e6);
+    }
+
+    function test_setAssetFeed_allowsHolderExitAfterMigration() public {
+        uint256 stock = _buy(alice, 1_000e6);
+        MockAggregator replacement = new MockAggregator(8);
+        replacement.set(AAPL_8DP, block.timestamp);
+
+        vm.prank(admin);
+        vm.expectRevert(
+            abi.encodeWithSelector(KyroxMainnetVault.BuyMustBeDisabled.selector, address(kAAPL))
+        );
+        vault.setAssetFeed(address(kAAPL), address(replacement));
+
+        vm.prank(guardian);
+        vault.setBuyEnabled(address(kAAPL), false);
+        vm.prank(alice);
+        vm.expectRevert();
+        vault.setAssetFeed(address(kAAPL), address(replacement));
+
+        aaplFeed.setRevert(true);
+        vm.prank(admin);
+        vault.setAssetFeed(address(kAAPL), address(replacement));
+        assertEq(address(vault.assetConfig(address(kAAPL)).feed), address(replacement));
+        assertGt(_sell(alice, stock), 0);
     }
 
     // ------------------------------------------------------- roles and pause

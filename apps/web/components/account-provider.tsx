@@ -528,9 +528,9 @@ function AuthModal() {
           <div className="callout callout-warn">
             <ShieldIcon size={16} />
             <p>
-              This is the <strong>Base Mainnet read-only release</strong>. Signing in proves
-              ownership on chain 8453. Market data and the demo portfolio stay simulated, and this
-              app never asks the wallet to send a mainnet transaction.
+              This is the <strong>Base Mainnet reserve console</strong>. Signing in proves ownership
+              on chain 8453. Market data and the demo portfolio stay simulated. Any trade must be
+              signed by your wallet and is only prepared when the vault gates are active.
             </p>
           </div>
         )}

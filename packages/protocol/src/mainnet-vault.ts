@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { encodeFunctionData, parseAbi, type Hex } from "viem";
 
-import { BASE_MAINNET_CHAIN_ID, type Address } from "@kyrox/core";
+import { BASE_MAINNET_CHAIN_ID, MAINNET_SYNTHETIC_SYMBOLS, type Address } from "@kyrox/core";
 
 import type { UnsignedTransaction } from "./encoding.js";
 
 /** Canonical Circle USDC on Base Mainnet (chain 8453). */
 export const BASE_MAINNET_USDC_ADDRESS =
   "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" as const satisfies Address;
+export const MAINNET_DEFAULT_ADMIN_ROLE = `0x${"0".repeat(64)}` as const;
 
 const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
@@ -23,6 +24,7 @@ export const KYROX_MAINNET_VAULT_ABI = parseAbi([
   "function solvency() view returns (uint256 reserve, uint256 liabilities, uint256 requiredReserve, uint256 excess, bool solvent)",
   "function dailyVolume(address account, uint256 day) view returns (uint256)",
   "function currentDay() view returns (uint256)",
+  "function hasRole(bytes32 role, address account) view returns (bool)",
   "function quoteBuy(address stock, uint256 usdcIn) view returns (uint256)",
   "function quoteSell(address stock, uint256 stockIn) view returns (uint256)",
   "function buy(address stock, uint256 usdcIn, uint256 minStockOut, uint256 deadline) returns (uint256 stockOut)",
@@ -109,8 +111,17 @@ function parseOwnerApproval(raw: unknown): MainnetOwnerApproval | undefined {
       "ownerApproval requires non-empty approver, approvedAt, adrRef, and 64-hex auditReportSha256.",
     );
   }
-  if (Number.isNaN(Date.parse(approvedAt))) {
-    throw new MainnetManifestError("ownerApproval.approvedAt must be a valid ISO-8601 date.");
+  if (adrRef !== "ADR-0013") {
+    throw new MainnetManifestError("ownerApproval.adrRef must be ADR-0013.");
+  }
+  if (/^0+$/.test(auditReportSha256)) {
+    throw new MainnetManifestError("ownerApproval.auditReportSha256 cannot be all zeroes.");
+  }
+  if (
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(approvedAt) ||
+    Number.isNaN(Date.parse(approvedAt))
+  ) {
+    throw new MainnetManifestError("ownerApproval.approvedAt must be a valid ISO-8601 UTC date.");
   }
   return { approver, approvedAt, auditReportSha256, adrRef };
 }
@@ -156,13 +167,24 @@ export function parseMainnetDeploymentManifest(raw: unknown): MainnetVaultManife
       : {};
   const assets: Record<string, MainnetAssetDeployment> = {};
   for (const [symbol, entry] of Object.entries(assetsRaw)) {
+    if (!(MAINNET_SYNTHETIC_SYMBOLS as readonly string[]).includes(symbol)) {
+      throw new MainnetManifestError(`Asset ${symbol} is not in the approved mainnet registry.`);
+    }
     if (typeof entry !== "object" || entry === null) {
       throw new MainnetManifestError(`Asset ${symbol} entry is malformed.`);
     }
     const a = entry as Record<string, unknown>;
     const address = parseAddressField(a, "address");
     const feedAddress = parseAddressField(a, "feedAddress");
-    const decimals = typeof a["decimals"] === "number" ? a["decimals"] : 18;
+    const decimals = a["decimals"];
+    if (
+      typeof decimals !== "number" ||
+      !Number.isInteger(decimals) ||
+      decimals < 1 ||
+      decimals > 18
+    ) {
+      throw new MainnetManifestError(`Asset ${symbol} decimals must be an integer from 1 to 18.`);
+    }
     const verified = a["verified"] === true;
     if (!address || !feedAddress) {
       throw new MainnetManifestError(`Asset ${symbol} requires address and feedAddress.`);
@@ -207,6 +229,7 @@ export interface MainnetWriteReadiness {
  */
 export function evaluateMainnetWriteReadiness(
   manifest: MainnetVaultManifest,
+  nowMs = Date.now(),
 ): MainnetWriteReadiness {
   const reasons: string[] = [];
   if (manifest.status !== "deployed") {
@@ -235,6 +258,12 @@ export function evaluateMainnetWriteReadiness(
   if (!isNonZeroAddress(manifest.contracts.adminSafe)) {
     reasons.push("Manifest contracts.adminSafe is missing or zero.");
   }
+  for (const [symbol, asset] of Object.entries(manifest.assets)) {
+    if (!asset.verified) continue;
+    if (!isNonZeroAddress(asset.address) || !isNonZeroAddress(asset.feedAddress)) {
+      reasons.push(`Verified asset ${symbol} has a missing or zero token/feed address.`);
+    }
+  }
   const verifiedAssets = Object.entries(manifest.assets).filter(
     ([, a]) => a.verified && isNonZeroAddress(a.address) && isNonZeroAddress(a.feedAddress),
   );
@@ -243,6 +272,8 @@ export function evaluateMainnetWriteReadiness(
   }
   if (!manifest.ownerApproval) {
     reasons.push("Owner approval record (approver, date, auditReportSha256, adrRef) is missing.");
+  } else if (Date.parse(manifest.ownerApproval.approvedAt) > nowMs) {
+    reasons.push("Owner approval timestamp is in the future.");
   }
   return { ready: reasons.length === 0, reasons };
 }

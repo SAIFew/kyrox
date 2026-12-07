@@ -386,7 +386,7 @@ export async function GET() {
           environment: info,
           checks,
           disclaimer:
-            "Base Mainnet read-only release. Real balances are read over JSON-RPC; market data, demo balances, and fills are simulated. No transaction is prepared, signed, or broadcast.",
+            "Base Mainnet reserve console. Real balances are read over JSON-RPC; market data, demo balances, and fills are simulated. Trade writes are disabled unless the deployed, audited, owner-approved vault gates are active.",
         });
       }
       return json({

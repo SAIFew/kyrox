@@ -99,6 +99,52 @@ describe("mainnet vault manifest & encoding", () => {
     expect(readiness.reasons.some((r) => /canonical Base Mainnet USDC/i.test(r))).toBe(true);
   });
 
+  it("rejects missing, non-integer, and out-of-range asset decimals", () => {
+    for (const decimals of [undefined, "18", 0, 19, 18.5]) {
+      const raw = validDeployedRaw();
+      (raw.assets.kAAPL as Record<string, unknown>)["decimals"] = decimals;
+      expect(() => parseMainnetDeploymentManifest(raw)).toThrow(/decimals/);
+    }
+  });
+
+  it("rejects assets outside the approved mainnet symbol registry", () => {
+    const raw = validDeployedRaw();
+    raw.assets = { kDOGE: raw.assets.kAAPL } as unknown as typeof raw.assets;
+    expect(() => parseMainnetDeploymentManifest(raw)).toThrow(/approved mainnet registry/);
+  });
+
+  it("rejects placeholder or unrelated owner approval metadata", () => {
+    const zeroHash = validDeployedRaw();
+    zeroHash.ownerApproval.auditReportSha256 = "0".repeat(64);
+    expect(() => parseMainnetDeploymentManifest(zeroHash)).toThrow(/all zeroes/);
+
+    const wrongAdr = validDeployedRaw();
+    wrongAdr.ownerApproval.adrRef = "ADR-9999";
+    expect(() => parseMainnetDeploymentManifest(wrongAdr)).toThrow(/ADR-0013/);
+  });
+
+  it("blocks an approval whose timestamp is in the future", () => {
+    const raw = validDeployedRaw();
+    raw.ownerApproval.approvedAt = "2026-12-08T00:00:00Z";
+    const manifest = parseMainnetDeploymentManifest(raw);
+    const readiness = evaluateMainnetWriteReadiness(manifest, Date.parse("2026-12-07T00:00:00Z"));
+    expect(readiness.ready).toBe(false);
+    expect(readiness.reasons).toContain("Owner approval timestamp is in the future.");
+  });
+
+  it("blocks writes when any verified asset has a zero token or feed address", () => {
+    const raw = validDeployedRaw();
+    (raw.assets as Record<string, unknown>)["kNVDA"] = {
+      address: "0x0000000000000000000000000000000000000000",
+      feedAddress: FEED,
+      decimals: 18,
+      verified: true,
+    };
+    const readiness = evaluateMainnetWriteReadiness(parseMainnetDeploymentManifest(raw));
+    expect(readiness.ready).toBe(false);
+    expect(readiness.reasons.some((reason) => reason.includes("kNVDA"))).toBe(true);
+  });
+
   it("encodes unsigned ERC-20 approve and vault buy/sell calldata", () => {
     const approveTx = encodeMainnetApprove(BASE_MAINNET_USDC_ADDRESS, VAULT, 100_000_000n);
     expect(approveTx.to).toBe(BASE_MAINNET_USDC_ADDRESS);

@@ -109,6 +109,7 @@ export {
   BASE_MAINNET_USDC_ADDRESS,
   ERC20_APPROVE_ABI,
   KYROX_MAINNET_VAULT_ABI,
+  MAINNET_DEFAULT_ADMIN_ROLE,
   MainnetManifestError,
   encodeMainnetApprove,
   encodeMainnetVaultTrade,

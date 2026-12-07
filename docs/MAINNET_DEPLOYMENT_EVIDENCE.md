@@ -1,5 +1,11 @@
 # Base Mainnet read-only deployment evidence
 
+> **Historical evidence (2026-11-29).** This records the initial read-only web
+> deployment. ADR-0013 reserve-vault code, its fail-closed write gate, and the
+> non-broadcast fork rehearsal were added later. No vault is deployed and the
+> release remains read-only; current state is checked with `pnpm verify:live`,
+> `GET /api/mainnet/vault`, and `pnpm mainnet:check`.
+
 - **Date:** 2026-11-29
 - **Branch:** `mainnet`
 - **Pull request:** <https://github.com/SAIFew/kyrox/pull/4>

@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - mainnet
 
 permissions:
   contents: read
@@ -83,6 +84,7 @@ jobs:
           if (traces.length === 0) throw new Error("No Next.js server traces were produced.");
           const required = [
             "base-sepolia.json",
+            "base-mainnet.json",
             ...(existsSync("deployments/local-anvil.json") ? ["local-anvil.json"] : []),
           ];
           for (const trace of traces) {

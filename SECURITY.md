@@ -1,11 +1,11 @@
 # Security Policy
 
-## Scope & Experimental Testnet Status
+## Scope & Experimental Status
 
-**KYROX is an experimental, pre-audit testnet system operating exclusively on Base Sepolia (`chainId: 84532`).**
+**KYROX is an experimental, pre-audit system. Base Sepolia is a testnet; Base Mainnet is a read-only production surface plus the ADR-0013 reserve-vault implementation, which is not activated.**
 
-- **No Mainnet Execution or Real Funds:** No contract is deployed on Base Mainnet or Base Sepolia production manifests (`deployments/base-sepolia.json` is intentionally `"status": "unpopulated"`). Base Mainnet (`chainId: 8453`) is accessed strictly read-only by `services/price` to read public Chainlink reference feeds ([ADR-0006](docs/adr/0006-environment-isolation.md)).
-- **No Independent Security Audit:** Neither the Solidity contracts (`packages/contracts/`, `services/mcp-server/contracts/MockStock.sol`), the TypeScript services (`apps/*`, `packages/*`, `services/*`), nor the Python MCP server (`services/mcp-server/`) have undergone an external security audit. Do not use any component of this repository with real funds or mainnet keys.
+- **No Mainnet Execution or Real Funds:** No KYROX vault or token suite is deployed on Base Mainnet. `deployments/base-mainnet.json` remains `"status": "read-only"` with `writesEnabled: false`, and `MAINNET_WRITES_ENABLED=true` is rejected unless the deployed, audited, owner-approved manifest and on-chain preflight gates pass. Base Mainnet (`chainId: 8453`) is otherwise accessed read-only to read public Chainlink reference feeds and balances ([ADR-0006](docs/adr/0006-environment-isolation.md), [ADR-0013](docs/adr/0013-base-mainnet-reserve-vault-and-write-gate.md)).
+- **No Independent Security Audit:** Neither the Solidity contracts (`packages/contracts/`, `services/mcp-server/contracts/MockStock.sol`), the TypeScript services (`apps/*`, `packages/*`, `services/*`), nor the Python MCP server (`services/mcp-server/`) have undergone an external security audit. Do not use any component of this repository with real funds or mainnet keys until the ADR-0013 audit and owner-approval gates are complete.
 
 ## Mandatory Non-Custodial & Key-Safety Invariants
 
@@ -18,6 +18,7 @@
    - **Consumer Assistant Boundary (`services/agent`, [ADR-0005](docs/adr/0005-agent-tool-boundary.md)):** Restricted strictly to read and quote operations; it cannot prepare, sign, or submit transactions.
    - **Developer Python MCP Policy (`services/mcp-server/tools/policy.py`):** Enforces a `50`-token per-transfer ceiling, the `tAAPL`/`tNVDA`/`tMSFT`/`tGOOGL`/`tAMZN`/`tTSLA`/`tMETA` allowlist, Base Sepolia chain ID (`84532`), `requires_human_approval: true`, and fail-closed redacted JSONL audit logging. See [services/mcp-server/SECURITY.md](services/mcp-server/SECURITY.md) for Python MCP package specifics.
 4. **Point-in-Time Simulation & Quote Caveats:** Any EVM dry run (`eth_call`, `eth_estimateGas`) or quote validation reflects state at a single block/timestamp and is not a guarantee that a transaction signed later will succeed.
+5. **Mainnet Vault Gates:** `KyroxMainnetVault` settles only in canonical USDC, reads only Chainlink feeds behind the Base sequencer uptime check, requires fresh in-band prices for state-changing solvency checks, and never holds a server-side signer. Mainnet trade preparation is allowed only when the app itself is Mainnet, the write gate is active, and the on-chain vault/Safe/asset/feed/risk preflight matches the approved manifest. Sells do not consume the daily buy allowance. A failed feed can be replaced only by the admin Safe while buys are disabled.
 
 ## Reporting a Vulnerability
 

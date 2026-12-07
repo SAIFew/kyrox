@@ -59,7 +59,7 @@ export function environmentLabel(environment: EnvironmentInfo | null | undefined
     case "base-sepolia":
       return `${environment.chainName} testnet`;
     case "base-mainnet":
-      return `${environment.chainName} · read-only release`;
+      return `${environment.chainName} · reserve console`;
     default:
       return environmentShortLabel(environment);
   }
@@ -81,10 +81,12 @@ export function environmentDisclosure(environment: EnvironmentInfo | null | unde
         environment.pricePublication === "simulated" ? " Reference prices are simulated." : ""
       }`;
     case "base-mainnet":
-      return `Base Mainnet read-only release: real wallet balances can be read from chain ${
+      return `Base Mainnet: real wallet balances can be read from chain ${
         environment.chainId
-      }, while market data and demo balances remain simulated. No transaction is prepared, signed, or broadcast${
-        environment.mainnetReads === true ? "." : "; mainnet reads are disabled on this deployment."
+      }, while market data and demo balances remain simulated. Trade preparation is disabled unless the deployed, audited, owner-approved vault gates are active${
+        environment.mainnetReads === true
+          ? "."
+          : "; mainnet reads are also disabled on this deployment."
       }`;
     default:
       return "Checking the environment. Simulation and testnet qualifications appear with each observation.";

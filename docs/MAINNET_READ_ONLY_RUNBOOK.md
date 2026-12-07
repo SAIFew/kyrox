@@ -222,7 +222,12 @@ Then run the repository gates:
 pnpm typecheck
 pnpm test
 pnpm build
+cd packages/contracts && forge test
+cd ../.. && BASE_MAINNET_RPC_URL=https://... pnpm mainnet:rehearse
 ```
+
+`pnpm mainnet:rehearse` is a local fork simulation only. It never broadcasts and
+never uses a signing key.
 
 ### Post-deployment checks
 
@@ -310,24 +315,37 @@ mainnet transaction is proposed.
 
 ---
 
-## 7. Real-money reserve vault upgrade path (ADR-0013)
+## 9. Real-money reserve vault upgrade path (ADR-0013)
 
 When promoting Base Mainnet from read-only to real-USDC synthetic stock trading:
 
 1. **External audit & legal review:** Complete an independent smart-contract audit of `KyroxMainnetVault.sol` and `KyroxSyntheticStock.sol`, and obtain legal sign-off for synthetic equity exposure. Record the audit report's SHA-256 hash.
-2. **Populate `packages/contracts/config/base-mainnet.json`:** Replace every zero-address placeholder with verified Chainlink Data Feed proxy addresses (from `data.chain.link` for Base Mainnet) and your deployed Safe multisig address (`admin`), `guardian`, and `reserveManager`.
-3. **Dry-run & deploy with hardware wallet or encrypted keystore (never `PRIVATE_KEY`):**
+2. **Finalize reviewed addresses:** Replace the remaining zero-address placeholders in `packages/contracts/config/base-mainnet.json` with the deployed Safe (`admin`), `guardian`, and `reserveManager`. Re-check every Chainlink feed against official Chainlink/Coinbase sources immediately before launch. The committed feeds are Coinbase B20 total-return NAV feeds with 8 decimals, a 24-hour heartbeat, and a 0.5% deviation threshold; the vault's 100 bps spread exceeds that deviation. Feeds stop updating on weekends, holidays, and issuer pauses, so trading intentionally halts while stale.
+3. **Rehearse on a Base fork (no broadcast, no key):**
+   ```bash
+   BASE_MAINNET_RPC_URL=https://... pnpm mainnet:rehearse
+   ```
+   This deploys on a local fork with canonical USDC and live feeds, funds a local reserve, enables one asset, buys, sells, withdraws excess, and checks guardian pause/disable behavior. A stale-feed weekend will fail the trade phase by design.
+4. **Dry-run then deploy with hardware wallet or encrypted keystore (never `PRIVATE_KEY`):**
    ```bash
    cd packages/contracts
-   forge script script/DeployMainnet.s.sol --rpc-url "$BASE_MAINNET_RPC_URL" --ledger
-   # After reviewing the simulation, add --broadcast --verify
+   KYROX_DEPLOYER_ADDRESS=0x... \
+     forge script script/DeployMainnet.s.sol \
+       --rpc-url "$BASE_MAINNET_RPC_URL" --account <keystore>
+   # After reviewing the simulation, add --broadcast --verify and use --ledger as preferred.
    ```
-4. **Fund reserve & verify contracts:** Deposit initial USDC via `RESERVE_MANAGER_ROLE` and verify all contracts on BaseScan.
-5. **Update `deployments/base-mainnet.json`:** Set `status: "deployed"`, `writesEnabled: true`, `signerConfigured: false`, all verified contract/asset/feed addresses, and `ownerApproval: { approver, approvedAt, auditReportSha256, adrRef: "ADR-0013" }`.
-6. **Run the fail-closed readiness gate before enabling `MAINNET_WRITES_ENABLED=true`:**
+   The script rejects a missing `KYROX_DEPLOYER_ADDRESS`, checks canonical USDC/sequencer, validates the Safe owners/threshold, verifies exact feed decimals and descriptions, and renounces the deployer's roles.
+5. **Fund reserve & verify contracts:** Deposit initial USDC via `RESERVE_MANAGER_ROLE` and verify every contract on BaseScan.
+6. **Update `deployments/base-mainnet.json`:** Set `status: "deployed"`, `writesEnabled: true`, `signerConfigured: false`, all verified contract/asset/feed addresses, and `ownerApproval: { approver, approvedAt, auditReportSha256, adrRef: "ADR-0013" }`. Never put a private key or signer in this manifest.
+7. **Run the fail-closed readiness gate before enabling `MAINNET_WRITES_ENABLED=true`:**
    ```bash
    KYROX_CHAIN_ENV=base-mainnet NEXT_PUBLIC_CHAIN_ENV=base-mainnet \
    MAINNET_READS_ENABLED=true MAINNET_WRITES_ENABLED=true \
-   BASE_MAINNET_RPC_URL=https://... pnpm mainnet:check
+   BASE_MAINNET_RPC_URL=https://... \
+   KYROX_MAINNET_AUDIT_REPORT_PATH=/secure/path/audit-report.pdf \
+   pnpm mainnet:check
    ```
-7. **Enable buys per asset from the Safe:** Call `setBuyEnabled(stock, true)` only after the reserve covers required collateral.
+   The gate now also verifies the audit report hash, the approved deployment config, vault USDC/sequencer, Safe admin role, every listed asset/feed/decimals, and paused state on chain.
+8. **Enable buys per asset from the Safe:** Call `setBuyEnabled(stock, true)` only after the reserve covers required collateral. Start with one asset and small caps. Daily volume limits apply to buys only; sells keep a per-trade cap so holders can always exit in chunks.
+9. **Failed feed procedure:** Guardian disables buys. Admin Safe calls `setAssetFeed(stock, replacement)` only while buys are disabled, after re-verifying the replacement feed. Holders can then sell against the healthy feed.
+10. **Post-activation smoke:** Run `pnpm verify:live` and confirm `/mainnet`, `/api/mainnet/vault`, buy preparation, signed wallet execution, and BaseScan receipts against the approved limits.

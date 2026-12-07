@@ -15,13 +15,14 @@ import {
 import {
   BASE_MAINNET_USDC_ADDRESS,
   KYROX_MAINNET_VAULT_ABI,
+  MAINNET_DEFAULT_ADMIN_ROLE,
   encodeMainnetApprove,
   encodeMainnetVaultTrade,
   evaluateMainnetWriteReadiness,
   loadMainnetDeploymentManifest,
   type MainnetVaultManifest,
 } from "@kyrox/protocol";
-import { createPublicClient, fallback, formatUnits, getAddress, http, isAddress } from "viem";
+import { createPublicClient, formatUnits, getAddress, http, isAddress } from "viem";
 
 import { isBaseMainnetDeployment } from "../chain-env.js";
 
@@ -48,7 +49,17 @@ export class MainnetWriteBlockedError extends Error {
 
 export class MainnetInputError extends Error {
   override readonly name = "MainnetInputError";
-  readonly code = "invalid_address";
+  readonly code: string;
+
+  constructor(message: string, code = "invalid_address") {
+    super(message);
+    this.code = code;
+  }
+}
+
+export class MainnetTradeUnavailableError extends Error {
+  override readonly name = "MainnetTradeUnavailableError";
+  readonly code = "mainnet_trade_unavailable";
 }
 
 function booleanFlag(name: string, fallbackValue: boolean): boolean {
@@ -91,7 +102,7 @@ export function loadActiveMainnetManifest(): MainnetVaultManifest | null {
  * deployment + owner-approval checks (ADR-0013).
  */
 export function isMainnetWritesActive(): boolean {
-  if (!isBaseMainnetDeployment() || !mainnetWritesEnabled()) return false;
+  if (!isBaseMainnetDeployment() || !mainnetWritesEnabled() || !mainnetReadsEnabled()) return false;
   const manifest = loadActiveMainnetManifest();
   if (manifest === null) return false;
   return evaluateMainnetWriteReadiness(manifest).ready;
@@ -111,6 +122,11 @@ export function assertMainnetWriteConfiguration(): void {
     return;
   }
   if (!mainnetWritesEnabled()) return;
+  if (!mainnetReadsEnabled()) {
+    throw new MainnetConfigurationError(
+      "MAINNET_WRITES_ENABLED=true requires MAINNET_READS_ENABLED=true for vault preflight checks.",
+    );
+  }
 
   const manifest = loadActiveMainnetManifest();
   if (manifest === null) {
@@ -131,7 +147,19 @@ export function assertWritesAllowed(): void {
   if (!isBaseMainnetDeployment()) return;
   if (isMainnetWritesActive()) return;
   throw new MainnetWriteBlockedError(
-    "Base Mainnet is read-only in this release. No transaction is prepared, signed, or broadcast.",
+    "Base Mainnet vault writes are not active. No transaction is prepared, signed, or broadcast.",
+  );
+}
+
+/**
+ * Dedicated ADR-0013 vault-write guard. Unlike the generic testnet mutation
+ * guard, this never allows a non-mainnet environment to prepare mainnet
+ * calldata, even when a deployed manifest is shared with that environment.
+ */
+export function assertMainnetVaultWritesAllowed(): void {
+  if (isBaseMainnetDeployment() && isMainnetWritesActive()) return;
+  throw new MainnetWriteBlockedError(
+    "Base Mainnet vault writes are blocked by the deployment and owner-approval gates.",
   );
 }
 
@@ -280,23 +308,72 @@ export function assembleMainnetBalances(input: {
 
 const MAINNET_MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11" as const;
 
+type MainnetClient = ReturnType<typeof clientFor>;
+type MainnetRpcMode = "configured" | "public-fallback";
+
+/** Create a pinned, single-endpoint client. Operations must never mix chains or snapshots. */
 function clientFor(candidates: readonly string[]) {
-  for (const url of candidates) assertRpcCandidate(url);
+  const url = candidates[0];
+  if (url === undefined || candidates.length !== 1) {
+    throw new MainnetConfigurationError("A single pinned Base Mainnet RPC candidate is required.");
+  }
+  assertRpcCandidate(url);
   return createPublicClient({
     chain: {
       id: BASE_MAINNET_CHAIN_ID,
       name: BASE_MAINNET_PROFILE.name,
       nativeCurrency: BASE_MAINNET_PROFILE.nativeCurrency,
-      rpcUrls: { default: { http: [candidates[0] ?? BASE_MAINNET_PROFILE.publicRpcUrl] } },
+      rpcUrls: { default: { http: [url] } },
       contracts: {
         multicall3: { address: MAINNET_MULTICALL3 },
       },
     },
-    transport: fallback(
-      candidates.map((url) => http(url, { timeout: 8_000, retryCount: 1 })),
-      { rank: false },
-    ),
+    transport: http(url, { timeout: 8_000, retryCount: 0 }),
   });
+}
+
+async function assertMainnetChain(client: MainnetClient): Promise<void> {
+  const chainId = await client.getChainId();
+  if (chainId !== BASE_MAINNET_CHAIN_ID) {
+    throw new MainnetConfigurationError(
+      `RPC reports chain ${chainId}; Base Mainnet (${BASE_MAINNET_CHAIN_ID}) is required.`,
+    );
+  }
+}
+
+async function withMainnetClient<T>(
+  options: { readonly client?: MainnetClient },
+  operation: (client: MainnetClient, rpcMode: MainnetRpcMode) => Promise<T>,
+): Promise<T> {
+  if (options.client !== undefined) {
+    await assertMainnetChain(options.client);
+    return operation(options.client, "configured");
+  }
+
+  let lastError: unknown;
+  for (const url of rpcCandidates()) {
+    try {
+      const client = clientFor([url]);
+      await assertMainnetChain(client);
+      const rpcMode = (BASE_MAINNET_PUBLIC_RPC_FALLBACKS as readonly string[]).includes(url)
+        ? "public-fallback"
+        : "configured";
+      return await operation(client, rpcMode);
+    } catch (error) {
+      if (
+        error instanceof MainnetConfigurationError ||
+        error instanceof MainnetInputError ||
+        error instanceof MainnetTradeUnavailableError ||
+        error instanceof MainnetWriteBlockedError
+      ) {
+        throw error;
+      }
+      lastError = error;
+    }
+  }
+  throw new MainnetConfigurationError(
+    `Every Base Mainnet RPC candidate failed the read-only operation${lastError instanceof Error ? ` (${lastError.name})` : ""}.`,
+  );
 }
 
 /**
@@ -307,38 +384,18 @@ export async function probeMainnetRpc(): Promise<{
   readonly chainId: number;
   readonly blockNumber: bigint;
 }> {
-  const candidates = rpcCandidates();
-  for (const url of candidates) assertRpcCandidate(url);
-  const client = createPublicClient({
-    chain: {
-      id: BASE_MAINNET_CHAIN_ID,
-      name: BASE_MAINNET_PROFILE.name,
-      nativeCurrency: BASE_MAINNET_PROFILE.nativeCurrency,
-      rpcUrls: { default: { http: [candidates[0] ?? BASE_MAINNET_PROFILE.publicRpcUrl] } },
-      contracts: {
-        multicall3: { address: MAINNET_MULTICALL3 },
-      },
-    },
-    transport: fallback(
-      candidates.map((url) => http(url, { timeout: 2_500, retryCount: 0 })),
-      { rank: false },
-    ),
-  });
-  const chainId = await client.getChainId();
-  if (chainId !== BASE_MAINNET_CHAIN_ID) {
-    throw new MainnetConfigurationError(
-      `RPC reports chain ${chainId}; Base Mainnet (${BASE_MAINNET_CHAIN_ID}) is required.`,
-    );
-  }
-  return { chainId, blockNumber: await client.getBlockNumber() };
+  return withMainnetClient({}, async (client) => ({
+    chainId: BASE_MAINNET_CHAIN_ID,
+    blockNumber: await client.getBlockNumber(),
+  }));
 }
 
 /**
  * Read native and verified ERC-20 balances for any public address.
  *
  * This performs JSON-RPC reads only. It does not connect a wallet, request a
- * signature, estimate gas, or broadcast anything. RPC candidates are tried in
- * order, with viem's fallback transport handling timeouts and 429 responses.
+ * signature, estimate gas, or broadcast anything. Each attempt is pinned to one
+ * chain-verified RPC endpoint and one block; candidates are tried in order.
  */
 export async function readMainnetBalances(
   addressInput: string,
@@ -354,61 +411,55 @@ export async function readMainnetBalances(
     throw new MainnetInputError("A valid 0x-prefixed EVM address is required.");
   }
   const address = getAddress(trimmed);
-  const candidates = rpcCandidates();
-  const client = options.client ?? clientFor(candidates);
 
-  const chainId = await client.getChainId();
-  if (chainId !== BASE_MAINNET_CHAIN_ID) {
-    throw new MainnetConfigurationError(
-      `RPC reports chain ${chainId}; Base Mainnet (${BASE_MAINNET_CHAIN_ID}) is required.`,
-    );
-  }
+  return withMainnetClient(options, async (client, rpcMode) => {
+    const erc20Assets = mainnetErc20Assets();
+    const blockNumber = await client.getBlockNumber();
+    const [nativeBalance, multicall] = await Promise.all([
+      client.getBalance({ address, blockNumber }),
+      client.multicall({
+        blockNumber,
+        contracts: erc20Assets.flatMap((asset) => [
+          {
+            address: asset.address as Address,
+            abi: ERC20_READ_ABI,
+            functionName: "decimals" as const,
+          },
+          {
+            address: asset.address as Address,
+            abi: ERC20_READ_ABI,
+            functionName: "balanceOf" as const,
+            args: [address] as const,
+          },
+        ]),
+        allowFailure: true,
+      }),
+    ]);
 
-  const erc20Assets = mainnetErc20Assets();
-  const [blockNumber, nativeBalance, multicall] = await Promise.all([
-    client.getBlockNumber(),
-    client.getBalance({ address }),
-    client.multicall({
-      contracts: erc20Assets.flatMap((asset) => [
-        {
-          address: asset.address as Address,
-          abi: ERC20_READ_ABI,
-          functionName: "decimals" as const,
-        },
-        {
-          address: asset.address as Address,
-          abi: ERC20_READ_ABI,
-          functionName: "balanceOf" as const,
-          args: [address] as const,
-        },
-      ]),
-      allowFailure: true,
-    }),
-  ]);
+    const tokenReads: Record<string, { decimals: number | null; raw: bigint | null }> = {};
+    erc20Assets.forEach((asset, index) => {
+      const decimalsResult = multicall[index * 2];
+      const balanceResult = multicall[index * 2 + 1];
+      tokenReads[asset.symbol] = {
+        decimals:
+          decimalsResult?.status === "success" && typeof decimalsResult.result === "number"
+            ? decimalsResult.result
+            : null,
+        raw:
+          balanceResult?.status === "success" && typeof balanceResult.result === "bigint"
+            ? balanceResult.result
+            : null,
+      };
+    });
 
-  const tokenReads: Record<string, { decimals: number | null; raw: bigint | null }> = {};
-  erc20Assets.forEach((asset, index) => {
-    const decimalsResult = multicall[index * 2];
-    const balanceResult = multicall[index * 2 + 1];
-    tokenReads[asset.symbol] = {
-      decimals:
-        decimalsResult?.status === "success" && typeof decimalsResult.result === "number"
-          ? decimalsResult.result
-          : null,
-      raw:
-        balanceResult?.status === "success" && typeof balanceResult.result === "bigint"
-          ? balanceResult.result
-          : null,
-    };
-  });
-
-  return assembleMainnetBalances({
-    address,
-    blockNumber,
-    nativeBalance,
-    tokenReads,
-    asOf: (options.now ?? new Date()).toISOString(),
-    rpcMode: process.env["BASE_MAINNET_RPC_URL"]?.trim() ? "configured" : "public-fallback",
+    return assembleMainnetBalances({
+      address,
+      blockNumber,
+      nativeBalance,
+      tokenReads,
+      asOf: (options.now ?? new Date()).toISOString(),
+      rpcMode,
+    });
   });
 }
 
@@ -418,6 +469,7 @@ export interface MainnetVaultStatusResult {
   readonly writesActive: boolean;
   readonly vaultAddress: Address | null;
   readonly usdcAddress: Address;
+  readonly blockNumber: string | null;
   readonly readinessReasons: readonly string[];
   readonly paused: boolean | null;
   readonly solvency: {
@@ -459,6 +511,7 @@ export async function readMainnetVaultStatus(
       writesActive: false,
       vaultAddress: null,
       usdcAddress: BASE_MAINNET_USDC_ADDRESS,
+      blockNumber: null,
       readinessReasons: ["deployments/base-mainnet.json is missing or invalid."],
       paused: null,
       solvency: null,
@@ -484,6 +537,7 @@ export async function readMainnetVaultStatus(
       writesActive: false,
       vaultAddress: manifest.contracts.vault ?? null,
       usdcAddress: manifest.contracts.usdc ?? BASE_MAINNET_USDC_ADDRESS,
+      blockNumber: null,
       readinessReasons: readiness.reasons,
       paused: null,
       solvency: null,
@@ -494,56 +548,75 @@ export async function readMainnetVaultStatus(
   }
 
   const vaultAddress = manifest.contracts.vault;
-  const client = options.client ?? clientFor(rpcCandidates());
-  const chainId = await client.getChainId();
-  if (chainId !== BASE_MAINNET_CHAIN_ID) {
-    throw new MainnetConfigurationError(
-      `RPC reports chain ${chainId}; Base Mainnet (${BASE_MAINNET_CHAIN_ID}) is required.`,
-    );
+  if (!mainnetReadsEnabled()) {
+    return {
+      chainId: BASE_MAINNET_CHAIN_ID,
+      deployed: true,
+      writesActive: false,
+      vaultAddress,
+      usdcAddress: manifest.contracts.usdc ?? BASE_MAINNET_USDC_ADDRESS,
+      blockNumber: null,
+      readinessReasons: [
+        ...readiness.reasons,
+        "MAINNET_READS_ENABLED is false; live vault state is unavailable.",
+      ],
+      paused: null,
+      solvency: null,
+      riskParams: null,
+      assets,
+      asOf,
+    };
   }
 
-  const [paused, sol, risk] = await Promise.all([
-    client.readContract({
-      address: vaultAddress,
-      abi: KYROX_MAINNET_VAULT_ABI,
-      functionName: "paused",
-    }),
-    client.readContract({
-      address: vaultAddress,
-      abi: KYROX_MAINNET_VAULT_ABI,
-      functionName: "solvency",
-    }),
-    client.readContract({
-      address: vaultAddress,
-      abi: KYROX_MAINNET_VAULT_ABI,
-      functionName: "riskParams",
-    }),
-  ]);
+  return withMainnetClient(options, async (client) => {
+    const blockNumber = await client.getBlockNumber();
+    const [paused, sol, risk] = await Promise.all([
+      client.readContract({
+        address: vaultAddress,
+        abi: KYROX_MAINNET_VAULT_ABI,
+        functionName: "paused",
+        blockNumber,
+      }),
+      client.readContract({
+        address: vaultAddress,
+        abi: KYROX_MAINNET_VAULT_ABI,
+        functionName: "solvency",
+        blockNumber,
+      }),
+      client.readContract({
+        address: vaultAddress,
+        abi: KYROX_MAINNET_VAULT_ABI,
+        functionName: "riskParams",
+        blockNumber,
+      }),
+    ]);
 
-  return {
-    chainId: BASE_MAINNET_CHAIN_ID,
-    deployed: true,
-    writesActive: isMainnetWritesActive(),
-    vaultAddress,
-    usdcAddress: manifest.contracts.usdc ?? BASE_MAINNET_USDC_ADDRESS,
-    readinessReasons: readiness.reasons,
-    paused,
-    solvency: {
-      reserveUsdc: formatUnits(sol[0], 6),
-      liabilitiesUsdc: formatUnits(sol[1], 6),
-      requiredReserveUsdc: formatUnits(sol[2], 6),
-      excessUsdc: formatUnits(sol[3], 6),
-      solvent: sol[4],
-    },
-    riskParams: {
-      spreadBps: risk[0],
-      collateralRatioBps: risk[1],
-      maxTradeUsdc: formatUnits(risk[2], 6),
-      dailyLimitUsdc: formatUnits(risk[3], 6),
-    },
-    assets,
-    asOf,
-  };
+    return {
+      chainId: BASE_MAINNET_CHAIN_ID,
+      deployed: true,
+      writesActive: isMainnetWritesActive(),
+      vaultAddress,
+      usdcAddress: manifest.contracts.usdc ?? BASE_MAINNET_USDC_ADDRESS,
+      blockNumber: blockNumber.toString(),
+      readinessReasons: readiness.reasons,
+      paused,
+      solvency: {
+        reserveUsdc: formatUnits(sol[0], 6),
+        liabilitiesUsdc: formatUnits(sol[1], 6),
+        requiredReserveUsdc: formatUnits(sol[2], 6),
+        excessUsdc: formatUnits(sol[3], 6),
+        solvent: sol[4],
+      },
+      riskParams: {
+        spreadBps: risk[0],
+        collateralRatioBps: risk[1],
+        maxTradeUsdc: formatUnits(risk[2], 6),
+        dailyLimitUsdc: formatUnits(risk[3], 6),
+      },
+      assets,
+      asOf,
+    };
+  });
 }
 
 export interface PrepareMainnetTradeInput {
@@ -579,86 +652,177 @@ export async function prepareMainnetVaultTrade(
   input: PrepareMainnetTradeInput,
   options: { readonly nowSeconds?: number; readonly client?: ReturnType<typeof clientFor> } = {},
 ): Promise<PreparedMainnetTradeResult> {
-  assertWritesAllowed();
+  assertMainnetVaultWritesAllowed();
   const manifest = loadActiveMainnetManifest();
   if (manifest === null || !manifest.contracts.vault) {
     throw new MainnetWriteBlockedError("Base Mainnet vault manifest is not deployed.");
   }
-
-  const asset = manifest.assets[input.symbol];
-  if (!asset || !asset.verified) {
-    throw new MainnetInputError(`Asset ${input.symbol} is not verified in the mainnet manifest.`);
-  }
-
-  let amountIn: bigint;
-  try {
-    amountIn = BigInt(input.amountIn);
-  } catch {
-    throw new MainnetInputError("amountIn must be a positive base-unit integer string.");
-  }
-  if (amountIn <= 0n) {
-    throw new MainnetInputError("amountIn must be positive.");
-  }
-  if (input.side === "buy") {
-    if (amountIn < MAINNET_TRADE_POLICY.minTradeUsdc) {
-      throw new MainnetInputError("Trade is below the mainnet minimum size.");
-    }
-    if (amountIn > MAINNET_TRADE_POLICY.maxTradeUsdc) {
-      throw new MainnetInputError("Trade exceeds the mainnet per-trade limit.");
-    }
-  }
-  if (!Number.isInteger(input.slippageBps) || input.slippageBps < 0 || input.slippageBps > 500) {
-    throw new MainnetInputError("slippageBps must be an integer between 0 and 500.");
-  }
-
-  const vaultAddress = manifest.contracts.vault;
-  const usdcAddress = manifest.contracts.usdc ?? BASE_MAINNET_USDC_ADDRESS;
-  const client = options.client ?? clientFor(rpcCandidates());
-  const chainId = await client.getChainId();
-  if (chainId !== BASE_MAINNET_CHAIN_ID) {
-    throw new MainnetConfigurationError(
-      `RPC reports chain ${chainId}; Base Mainnet (${BASE_MAINNET_CHAIN_ID}) is required.`,
+  const adminSafe = manifest.contracts.adminSafe;
+  const sequencerAddress = manifest.contracts.sequencerUptimeFeed;
+  if (!adminSafe || !sequencerAddress) {
+    throw new MainnetWriteBlockedError(
+      "Base Mainnet vault manifest is missing its Safe or sequencer.",
     );
   }
 
-  const quotedAmountOut = await client.readContract({
-    address: vaultAddress,
-    abi: KYROX_MAINNET_VAULT_ABI,
-    functionName: input.side === "buy" ? "quoteBuy" : "quoteSell",
-    args: [asset.address, amountIn],
-  });
-  if (quotedAmountOut <= 0n) {
-    throw new MainnetInputError("Vault quote returned zero output.");
+  const asset = manifest.assets[input.symbol];
+  if (!asset || !asset.verified) {
+    throw new MainnetInputError(
+      `Asset ${input.symbol} is not verified in the mainnet manifest.`,
+      "invalid_asset",
+    );
   }
 
-  const minAmountOut = calculateMinAmountOut(quotedAmountOut, input.slippageBps);
+  if (!/^\d+$/.test(input.amountIn)) {
+    throw new MainnetInputError(
+      "amountIn must be a positive decimal base-unit integer string.",
+      "invalid_amount",
+    );
+  }
+  const amountIn = BigInt(input.amountIn);
+  if (amountIn <= 0n || amountIn > 2n ** 256n - 1n) {
+    throw new MainnetInputError("amountIn must be a positive uint256.", "invalid_amount");
+  }
+  if (input.side === "buy") {
+    if (amountIn < MAINNET_TRADE_POLICY.minTradeUsdc) {
+      throw new MainnetInputError("Trade is below the mainnet minimum size.", "invalid_amount");
+    }
+    if (amountIn > MAINNET_TRADE_POLICY.maxTradeUsdc) {
+      throw new MainnetInputError("Trade exceeds the mainnet per-trade limit.", "invalid_amount");
+    }
+  }
+  if (!Number.isInteger(input.slippageBps) || input.slippageBps < 0 || input.slippageBps > 500) {
+    throw new MainnetInputError(
+      "slippageBps must be an integer between 0 and 500.",
+      "invalid_slippage",
+    );
+  }
+  const requestedTtl = input.deadlineSeconds ?? 300;
+  if (!Number.isSafeInteger(requestedTtl)) {
+    throw new MainnetInputError("deadlineSeconds must be an integer.", "invalid_deadline");
+  }
   const nowSeconds = options.nowSeconds ?? Math.floor(Date.now() / 1_000);
-  const ttl = Math.min(Math.max(input.deadlineSeconds ?? 300, 60), 900);
+  if (!Number.isSafeInteger(nowSeconds) || nowSeconds < 0) {
+    throw new MainnetInputError("The trade deadline clock is invalid.", "invalid_deadline");
+  }
+  const ttl = Math.min(Math.max(requestedTtl, 60), 900);
   const deadline = nowSeconds + ttl;
 
-  const approveToken = input.side === "buy" ? usdcAddress : asset.address;
-  const approveTx = encodeMainnetApprove(approveToken, vaultAddress, amountIn);
-  const tradeTx = encodeMainnetVaultTrade(vaultAddress, {
-    side: input.side,
-    stockToken: asset.address,
-    amountIn,
-    minAmountOut,
-    deadline,
-  });
+  const vaultAddress = manifest.contracts.vault;
+  const usdcAddress = manifest.contracts.usdc ?? BASE_MAINNET_USDC_ADDRESS;
 
-  return {
-    chainId: BASE_MAINNET_CHAIN_ID,
-    mode: "unsigned-wallet-calldata",
-    warning:
-      "Real-money Base Mainnet transaction using USDC. Verify the contract address, token amounts, and slippage in your wallet before signing.",
-    vaultAddress,
-    stockToken: asset.address,
-    side: input.side,
-    amountIn: amountIn.toString(),
-    quotedAmountOut: quotedAmountOut.toString(),
-    minAmountOut: minAmountOut.toString(),
-    deadline,
-    approveTx: { to: approveTx.to, data: approveTx.data, value: "0" },
-    tradeTx: { to: tradeTx.to, data: tradeTx.data, value: "0" },
-  };
+  return withMainnetClient(options, async (client) => {
+    const blockNumber = await client.getBlockNumber();
+    const [vaultUsdc, vaultSequencer, paused, risk, assetState, safeCode, safeIsAdmin] =
+      await Promise.all([
+        client.readContract({
+          address: vaultAddress,
+          abi: KYROX_MAINNET_VAULT_ABI,
+          functionName: "usdc",
+          blockNumber,
+        }),
+        client.readContract({
+          address: vaultAddress,
+          abi: KYROX_MAINNET_VAULT_ABI,
+          functionName: "sequencerUptimeFeed",
+          blockNumber,
+        }),
+        client.readContract({
+          address: vaultAddress,
+          abi: KYROX_MAINNET_VAULT_ABI,
+          functionName: "paused",
+          blockNumber,
+        }),
+        client.readContract({
+          address: vaultAddress,
+          abi: KYROX_MAINNET_VAULT_ABI,
+          functionName: "riskParams",
+          blockNumber,
+        }),
+        client.readContract({
+          address: vaultAddress,
+          abi: KYROX_MAINNET_VAULT_ABI,
+          functionName: "assetConfig",
+          args: [asset.address],
+          blockNumber,
+        }),
+        client.getCode({ address: adminSafe, blockNumber }),
+        client.readContract({
+          address: vaultAddress,
+          abi: KYROX_MAINNET_VAULT_ABI,
+          functionName: "hasRole",
+          args: [MAINNET_DEFAULT_ADMIN_ROLE, adminSafe],
+          blockNumber,
+        }),
+      ]);
+
+    if (
+      vaultUsdc.toLowerCase() !== usdcAddress.toLowerCase() ||
+      vaultSequencer.toLowerCase() !== sequencerAddress.toLowerCase() ||
+      safeCode === undefined ||
+      safeCode === "0x" ||
+      !safeIsAdmin
+    ) {
+      throw new MainnetWriteBlockedError(
+        "On-chain vault identity or Safe administration does not match the approved manifest.",
+      );
+    }
+    if (
+      !assetState[0] ||
+      assetState[2] !== asset.decimals ||
+      assetState[5].toLowerCase() !== asset.feedAddress.toLowerCase()
+    ) {
+      throw new MainnetWriteBlockedError(
+        "On-chain asset configuration does not match the approved manifest.",
+      );
+    }
+    if (paused) {
+      throw new MainnetTradeUnavailableError("The mainnet vault is paused.");
+    }
+    if (input.side === "buy" && !assetState[1]) {
+      throw new MainnetTradeUnavailableError(`Buying ${input.symbol} is currently disabled.`);
+    }
+
+    const quotedAmountOut = await client.readContract({
+      address: vaultAddress,
+      abi: KYROX_MAINNET_VAULT_ABI,
+      functionName: input.side === "buy" ? "quoteBuy" : "quoteSell",
+      args: [asset.address, amountIn],
+      blockNumber,
+    });
+    if (quotedAmountOut <= 0n) {
+      throw new MainnetInputError("Vault quote returned zero output.", "invalid_amount");
+    }
+    const liveNotional = input.side === "buy" ? amountIn : quotedAmountOut;
+    if (liveNotional > risk[2]) {
+      throw new MainnetTradeUnavailableError("Trade exceeds the vault's live per-trade limit.");
+    }
+
+    const minAmountOut = calculateMinAmountOut(quotedAmountOut, input.slippageBps);
+    const approveToken = input.side === "buy" ? usdcAddress : asset.address;
+    const approveTx = encodeMainnetApprove(approveToken, vaultAddress, amountIn);
+    const tradeTx = encodeMainnetVaultTrade(vaultAddress, {
+      side: input.side,
+      stockToken: asset.address,
+      amountIn,
+      minAmountOut,
+      deadline,
+    });
+
+    return {
+      chainId: BASE_MAINNET_CHAIN_ID,
+      mode: "unsigned-wallet-calldata",
+      warning:
+        "Real-money Base Mainnet transaction using USDC. Verify the contract address, token amounts, and slippage in your wallet before signing.",
+      vaultAddress,
+      stockToken: asset.address,
+      side: input.side,
+      amountIn: amountIn.toString(),
+      quotedAmountOut: quotedAmountOut.toString(),
+      minAmountOut: minAmountOut.toString(),
+      deadline,
+      approveTx: { to: approveTx.to, data: approveTx.data, value: "0" },
+      tradeTx: { to: tradeTx.to, data: tradeTx.data, value: "0" },
+    };
+  });
 }

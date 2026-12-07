@@ -55,6 +55,7 @@ interface MainnetVaultStatusResponse {
   readonly writesActive: boolean;
   readonly vaultAddress: string | null;
   readonly usdcAddress: string;
+  readonly blockNumber: string | null;
   readonly readinessReasons: readonly string[];
   readonly paused: boolean | null;
   readonly solvency: {
@@ -91,6 +92,7 @@ export function MainnetView() {
   const [builderCode, setBuilderCode] = useState(DOCUMENTED_VECTOR);
   const [copied, setCopied] = useState("");
   const [vaultStatus, setVaultStatus] = useState<MainnetVaultStatusResponse | null>(null);
+  const [vaultStatusError, setVaultStatusError] = useState("");
 
   const suggestedAddress = session?.address ?? wallet?.address ?? "";
 
@@ -102,10 +104,18 @@ export function MainnetView() {
     let active = true;
     void api<MainnetVaultStatusResponse>("/api/mainnet/vault")
       .then((data) => {
-        if (active) setVaultStatus(data);
+        if (active) {
+          setVaultStatus(data);
+          setVaultStatusError("");
+        }
       })
-      .catch(() => {
-        if (active) setVaultStatus(null);
+      .catch((err: unknown) => {
+        if (active) {
+          setVaultStatus(null);
+          setVaultStatusError(
+            err instanceof Error ? err.message : "Vault status could not be loaded.",
+          );
+        }
       });
     return () => {
       active = false;
@@ -157,6 +167,14 @@ export function MainnetView() {
   const usdc = result?.balances.find((balance) => balance.symbol === "USDC");
   const readsEnabled = environment?.mainnetReads === true;
   const readOnly = isReadOnlyEnvironment(environment) || environment === null;
+  const writesActive = vaultStatus?.writesActive === true;
+  const vaultBadge = writesActive
+    ? vaultStatus?.paused
+      ? "wallet-signed writes · vault paused"
+      : "wallet-signed writes active"
+    : vaultStatus?.deployed
+      ? "vault deployed · writes blocked"
+      : "writes blocked";
 
   async function copy(value: string, label: string) {
     try {
@@ -174,17 +192,19 @@ export function MainnetView() {
         <div>
           <p className="eyebrow">
             <span className="eyebrow-dot" />
-            Base Mainnet · chain 8453 · read-only release
+            Base Mainnet · chain 8453 · {writesActive ? "wallet-signed vault" : "read-only release"}
           </p>
           <h1>
-            Production reads.
+            {writesActive ? "Production reserves." : "Production reads."}
             <br />
-            <span className="gradient-text">No unapproved writes.</span>
+            <span className="gradient-text">
+              {writesActive ? "Wallet-signed trades." : "No unapproved writes."}
+            </span>
           </h1>
           <p className="hero-lead">
-            This surface reads real Base Mainnet balances for any public address and encodes
-            ERC-8021 builder attribution locally. It never asks for a private key, never prepares a
-            transaction, and never broadcasts one.
+            {writesActive
+              ? "This surface reads real Base Mainnet vault and wallet state. Trade preparation returns unsigned calldata only after the deployment, on-chain preflight, and owner-approval gates pass; your wallet signs and broadcasts."
+              : "This surface reads real Base Mainnet balances for any public address and encodes ERC-8021 builder attribution locally. It never asks for a private key, never prepares a transaction, and never broadcasts one."}
           </p>
           <div className="mainnet-hero-actions">
             <a
@@ -210,23 +230,27 @@ export function MainnetView() {
           <span className="mainnet-shield">
             <ShieldIcon size={22} />
           </span>
-          <h2>Read-only by construction</h2>
+          <h2>{writesActive ? "Non-custodial by construction" : "Read-only by construction"}</h2>
           <ul>
             <li>
-              <CheckIcon size={13} /> JSON-RPC reads only
+              <CheckIcon size={13} /> JSON-RPC reads and vault quotes
             </li>
             <li>
               <CheckIcon size={13} /> No signer or broadcast path
             </li>
             <li>
-              <CheckIcon size={13} /> No approvals or swaps
+              <CheckIcon size={13} />{" "}
+              {writesActive ? "You approve every transaction" : "No approvals or swaps"}
             </li>
             <li>
-              <CheckIcon size={13} /> No real asset movement
+              <CheckIcon size={13} />{" "}
+              {writesActive ? "On-chain identity preflight" : "No real asset movement"}
             </li>
           </ul>
           <p className="muted small">
-            Mainnet writes stay disabled until the owner approves a specific workflow in writing.
+            {writesActive
+              ? "Writes stay active only while the deployed, audited, owner-approved manifest and on-chain vault checks pass."
+              : "Mainnet writes stay disabled until the owner approves a specific workflow in writing."}
           </p>
         </div>
       </header>
@@ -235,6 +259,18 @@ export function MainnetView() {
         <InfoIcon size={15} />
         <span>{environmentDisclosure(environment)}</span>
       </div>
+
+      {vaultStatusError.length > 0 && vaultStatus === null && (
+        <section className="panel" aria-label="Mainnet reserve vault status unavailable">
+          <div className="callout callout-warn" role="alert">
+            <InfoIcon size={15} />
+            <p>
+              <strong>Vault status is unavailable.</strong> Live deployment state could not be
+              verified, so no read-only or write-ready claim is shown. {vaultStatusError}
+            </p>
+          </div>
+        </section>
+      )}
 
       {vaultStatus !== null && (
         <section className="panel" aria-label="Mainnet reserve vault status">
@@ -248,16 +284,26 @@ export function MainnetView() {
               </h2>
             </div>
             <span className={`sim-badge ${vaultStatus.writesActive ? "live" : ""}`}>
-              {vaultStatus.writesActive ? "real-money writes active" : "writes blocked"}
+              {vaultBadge}
             </span>
           </div>
           {vaultStatus.writesActive && (
             <div className="callout callout-warn" role="alert">
               <LockIcon size={15} />
               <p>
-                <strong>Real-money Base Mainnet trading is active.</strong> Trades settle in real
-                USDC against the vault reserve using Chainlink Data Feeds. Every transaction is
-                signed in your own wallet; KYROX never holds keys or broadcasts on your behalf.
+                {vaultStatus.paused ? (
+                  <>
+                    <strong>The vault is paused.</strong> Trading is halted until the admin Safe
+                    unpauses it. Sells and buys both revert while paused.
+                  </>
+                ) : (
+                  <>
+                    <strong>Real-money Base Mainnet trading is active.</strong> Trades settle in
+                    real USDC against the vault reserve using Chainlink Data Feeds. Every
+                    transaction is signed in your own wallet; KYROX never holds keys or broadcasts
+                    on your behalf.
+                  </>
+                )}
               </p>
             </div>
           )}
@@ -285,8 +331,9 @@ export function MainnetView() {
             </div>
           ) : (
             <p className="muted small">
-              Mainnet writes remain fail-closed until `KyroxMainnetVault` is deployed, audited,
-              verified, and approved in `deployments/base-mainnet.json`.
+              {vaultStatus.deployed
+                ? "The vault is deployed, but writes remain fail-closed until every readiness reason above is resolved."
+                : "Mainnet writes remain fail-closed until `KyroxMainnetVault` is deployed, audited, verified, and approved in `deployments/base-mainnet.json`."}
               {vaultStatus.readinessReasons.length > 0
                 ? ` Blocking checks: ${vaultStatus.readinessReasons.join(" ")}`
                 : ""}
@@ -456,7 +503,7 @@ export function MainnetView() {
             </div>
             <div>
               <dt>Writes</dt>
-              <dd>disabled</dd>
+              <dd>{writesActive ? "unsigned wallet calldata" : "disabled"}</dd>
             </div>
             <div>
               <dt>Signer</dt>
@@ -468,9 +515,11 @@ export function MainnetView() {
             </div>
           </dl>
           <p className="muted small">
-            {readOnly
-              ? "This deployment is explicitly read-only. The wallet can switch networks, but no transaction button is wired to mainnet."
-              : "This environment has a write path for its configured chain. Do not reuse its keys or environment variables on mainnet."}
+            {writesActive
+              ? "This deployment prepares unsigned calldata only. Your wallet signs and broadcasts; KYROX holds no key and cannot move funds."
+              : readOnly
+                ? "This deployment is explicitly read-only. The wallet can switch networks, but no transaction button is wired to mainnet."
+                : "This environment has a write path for its configured chain. Do not reuse its keys or environment variables on mainnet."}
           </p>
         </aside>
       </section>

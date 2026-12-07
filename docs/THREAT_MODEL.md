@@ -2,9 +2,9 @@
 
 Version: Phase 0 (2026-11-21)
 
-Scope: the Base Sepolia consumer MVP and its read-only Base Mainnet price
-ingestion. Mainnet trading, real-money settlement, and token issuance are out
-of scope.
+Scope: the Base Sepolia consumer MVP, Base Mainnet read-only price ingestion,
+and the ADR-0013 reserve-vault code/gates. Production mainnet deployment,
+funding, and real-money activation remain gated.
 
 ## 1. Assets
 
@@ -101,7 +101,8 @@ of scope.
 
 ## 7. Out of scope
 
-- Mainnet deployment and real funds.
+- Mainnet deployment and real funds until the ADR-0013 audit, legal, Safe,
+  reserve, and owner-approval gates are complete.
 - Smart-contract economic exploits beyond the fixed-price model.
 - Model-provider compromise.
 - Regulatory classification of tokenized equities.
@@ -110,10 +111,14 @@ of scope.
 
 ## Base Mainnet Reserve Vault Threats (ADR-0013)
 
-| Threat                                   | Mitigation in `KyroxMainnetVault` & Web Gate                                                                                                                                                                                                                         |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Reserve insolvency / bank run**        | Every `buy` checks `reserve * 10_000 >= liabilities * collateralRatioBps`; stale/reverting feeds value liabilities conservatively at `maxPriceUsdc`; `withdrawExcessReserve` is strictly capped to `solvency().excess`; sells remain open even if buys are disabled. |
-| **Oracle latency arbitrage**             | `spreadBps` is applied symmetrically against the trader (ceil on buy, floor on sell) and must exceed the Chainlink feed deviation threshold.                                                                                                                         |
-| **L2 sequencer downtime / stale prices** | Every trade checks the Base L2 Sequencer Uptime Feed + 1-hour grace period, per-asset `maxFeedAgeSeconds`, `answer > 0`, and min/max price bounds.                                                                                                                   |
-| **Compromised deployer / server key**    | `DeployMainnet.s.sol` refuses `PRIVATE_KEY` env vars, requires a contract Safe as `admin`, and renounces deployer roles on completion. Web server has `signerConfigured: false` and emits unsigned calldata only.                                                    |
-| **Premature mainnet write activation**   | Startup and `POST /api/mainnet/trades/prepare` fail closed unless `MAINNET_WRITES_ENABLED=true` AND `deployments/base-mainnet.json` is `deployed`, verified, uses canonical Base USDC, and includes `ownerApproval` with audit SHA-256.                              |
+| Threat                                   | Mitigation in `KyroxMainnetVault` & Web Gate                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Reserve insolvency / bank run**        | Every `buy` checks `reserve * 10_000 >= liabilities * collateralRatioBps`; state-changing solvency checks require fresh, valid, in-band prices for every supply-bearing asset, so stale/out-of-band answers cannot create withdrawable excess; `withdrawExcessReserve` is capped to the verified `solvency().excess`; sells remain open even if buys are disabled and do not consume the daily buy allowance. |
+| **Oracle latency arbitrage**             | `spreadBps` is applied symmetrically against the trader (ceil on buy, floor on sell) and must exceed the Chainlink feed deviation threshold.                                                                                                                                                                                                                                                                  |
+| **L2 sequencer downtime / stale prices** | Every trade checks the Base L2 Sequencer Uptime Feed + 1-hour grace period, per-asset `maxFeedAgeSeconds`, `answer > 0`, and min/max price bounds.                                                                                                                                                                                                                                                            |
+| **Compromised deployer / server key**    | `DeployMainnet.s.sol` refuses `PRIVATE_KEY` env vars, requires an explicit public deployer address, validates a Safe with owners/threshold, checks exact feed metadata, and renounces deployer roles. Web server has `signerConfigured: false` and emits unsigned calldata only.                                                                                                                              |
+| **Premature mainnet write activation**   | Startup and `POST /api/mainnet/trades/prepare` fail closed unless the app is Mainnet, `MAINNET_WRITES_ENABLED=true`, `MAINNET_READS_ENABLED=true`, and the manifest is deployed, verified, canonical-USDC, owner-approved, and passes an on-chain vault/Safe/asset/feed/risk preflight.                                                                                                                       |
+| **Cross-environment manifest reuse**     | The dedicated vault-write guard requires a Base Mainnet app deployment; a populated manifest shared with Sepolia/local cannot prepare mainnet calldata.                                                                                                                                                                                                                                                       |
+| **Permanent feed failure**               | Guardian disables buys; admin Safe may `setAssetFeed` only while buys are disabled, then holders can redeem against the replacement feed.                                                                                                                                                                                                                                                                     |
+| **Misleading readiness**                 | `mainnet:check` verifies the audit report hash, approved deployment config, bytecode, vault USDC/sequencer, Safe admin role, and every listed asset/feed/decimals on chain before reporting write-ready.                                                                                                                                                                                                      |
+| **Oracle-above-band then stale**         | `withdrawExcessReserve` and buys re-check every supply-bearing feed for freshness and in-band value; read-only `solvency()` remains a conservative display, not an authorization.                                                                                                                                                                                                                             |
