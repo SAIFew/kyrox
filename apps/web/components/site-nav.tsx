@@ -98,6 +98,13 @@ export function SiteNav() {
         </div>
         {open && (
           <div className="menu-sheet" id="mobile-menu">
+            <nav aria-label="Primary" className="menu-primary">
+              {PRIMARY.map((link) => (
+                <Link key={link.href} href={link.href}>
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
             <nav aria-label="Secondary">
               {SECONDARY.map((link) => (
                 <Link key={`${link.href}-${link.label}`} href={link.href}>

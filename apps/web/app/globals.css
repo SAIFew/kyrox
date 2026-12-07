@@ -545,6 +545,12 @@ pre,
   max-width: var(--max);
 }
 
+.menu-sheet nav + nav {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
 .menu-sheet a {
   border-radius: 10px;
   color: var(--muted);
@@ -3468,11 +3474,26 @@ pre,
 
 @media (max-width: 1100px) {
   .nav-inner {
-    gap: 18px;
+    gap: 14px;
+  }
+
+  .nav-link {
+    font-size: 13px;
+    padding: 8px 9px;
   }
 
   .nav-actions .env-chip {
     display: none;
+  }
+}
+
+@media (max-width: 1040px) {
+  .nav-links {
+    display: none;
+  }
+
+  .nav-menu-button {
+    display: inline-flex;
   }
 }
 
@@ -3506,6 +3527,10 @@ pre,
 
   .nav-menu-button {
     display: inline-flex;
+  }
+
+  .menu-primary {
+    display: none;
   }
 
   .hero-layout {
