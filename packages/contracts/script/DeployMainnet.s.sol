@@ -70,21 +70,7 @@ contract DeployMainnet is Script {
         vault = new KyroxMainnetVault(usdc, sequencer, deployer, risk);
         stocks = new address[](configs.length);
         for (uint256 i = 0; i < configs.length; ++i) {
-            AssetConfig memory c = configs[i];
-            KyroxSyntheticStock token = new KyroxSyntheticStock(c.name, c.symbol, 18, deployer);
-            token.grantRole(token.VAULT_ROLE(), address(vault));
-            vault.listAsset(
-                address(token),
-                c.feed,
-                c.maxFeedAgeSeconds,
-                c.minPriceUsdc,
-                c.maxPriceUsdc,
-                c.supplyCapWholeTokens * 1e18
-            );
-            // Hand token administration to the Safe.
-            token.grantRole(token.DEFAULT_ADMIN_ROLE(), safe);
-            token.renounceRole(token.DEFAULT_ADMIN_ROLE(), deployer);
-            stocks[i] = address(token);
+            stocks[i] = _deployAsset(vault, configs[i], safe, deployer);
         }
         vault.grantRole(vault.GUARDIAN_ROLE(), guardian);
         vault.grantRole(vault.RESERVE_MANAGER_ROLE(), reserveManager);
@@ -97,6 +83,28 @@ contract DeployMainnet is Script {
             console2.log(configs[i].symbol, stocks[i]);
         }
         console2.log("Buys are DISABLED. Fund the reserve and enable from the Safe after approval.");
+    }
+
+    function _deployAsset(
+        KyroxMainnetVault vault,
+        AssetConfig memory c,
+        address safe,
+        address deployer
+    ) internal returns (address tokenAddress) {
+        KyroxSyntheticStock token = new KyroxSyntheticStock(c.name, c.symbol, 18, deployer);
+        token.grantRole(token.VAULT_ROLE(), address(vault));
+        vault.listAsset(
+            address(token),
+            c.feed,
+            c.maxFeedAgeSeconds,
+            c.minPriceUsdc,
+            c.maxPriceUsdc,
+            c.supplyCapWholeTokens * 1e18
+        );
+        // Hand token administration to the Safe.
+        token.grantRole(token.DEFAULT_ADMIN_ROLE(), safe);
+        token.renounceRole(token.DEFAULT_ADMIN_ROLE(), deployer);
+        tokenAddress = address(token);
     }
 
     function _readAssets(string memory json) internal view returns (AssetConfig[] memory out) {

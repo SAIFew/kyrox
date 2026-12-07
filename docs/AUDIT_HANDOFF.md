@@ -7,12 +7,12 @@
 
 ## 1. Contracts in Scope
 
-| File | LOC | Purpose | Coverage (`forge coverage --ir-minimum`) |
-| --- | --- | --- | --- |
-| `packages/contracts/src/mainnet/KyroxMainnetVault.sol` | 542 | Reserve-backed USDC vault, Chainlink pricing + Base L2 sequencer uptime check, solvency invariant, spread, per-asset/per-tx/daily caps, RBAC | **94.42%** lines (186/197), **90.75%** statements, **90.00%** functions |
-| `packages/contracts/src/mainnet/KyroxSyntheticStock.sol` | 53 | Vault-only mint/burn ERC-20 synthetic stock token (`kAAPL`, etc.) | **100.00%** lines (17/17), **100.00%** functions |
-| `packages/contracts/src/interfaces/AggregatorV3Interface.sol` | 20 | Minimal Chainlink AggregatorV3 interface | Interface |
-| `packages/contracts/script/DeployMainnet.s.sol` | 132 | Hardware-wallet / keystore deployment script, Safe admin handover, role renunciation | Deployment script (dry-run before broadcast) |
+| File                                                          | LOC | Purpose                                                                                                                                      | Coverage (`forge coverage --ir-minimum`)                                |
+| ------------------------------------------------------------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `packages/contracts/src/mainnet/KyroxMainnetVault.sol`        | 542 | Reserve-backed USDC vault, Chainlink pricing + Base L2 sequencer uptime check, solvency invariant, spread, per-asset/per-tx/daily caps, RBAC | **94.42%** lines (186/197), **90.75%** statements, **90.00%** functions |
+| `packages/contracts/src/mainnet/KyroxSyntheticStock.sol`      | 53  | Vault-only mint/burn ERC-20 synthetic stock token (`kAAPL`, etc.)                                                                            | **100.00%** lines (17/17), **100.00%** functions                        |
+| `packages/contracts/src/interfaces/AggregatorV3Interface.sol` | 20  | Minimal Chainlink AggregatorV3 interface                                                                                                     | Interface                                                               |
+| `packages/contracts/script/DeployMainnet.s.sol`               | 132 | Hardware-wallet / keystore deployment script, Safe admin handover, role renunciation                                                         | Deployment script (dry-run before broadcast)                            |
 
 ## 2. Core Invariants to Verify
 

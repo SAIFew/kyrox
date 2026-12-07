@@ -247,7 +247,9 @@ contract KyroxMainnetVaultTest is MainnetVaultBase {
         aaplFeed.set(AAPL_8DP, updatedAt);
         vm.prank(alice);
         vm.expectRevert(
-            abi.encodeWithSelector(KyroxMainnetVault.StaleFeed.selector, address(aaplFeed), updatedAt)
+            abi.encodeWithSelector(
+                KyroxMainnetVault.StaleFeed.selector, address(aaplFeed), updatedAt
+            )
         );
         vault.buy(address(kAAPL), 100e6, 0, block.timestamp);
     }

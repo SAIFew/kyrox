@@ -98,8 +98,7 @@ contract KyroxMainnetVaultInvariantTest is MainnetVaultBase {
     /// @notice Every USDC unit in the vault is explained by reserve + buys - sells.
     function invariant_usdcAccounting() public view {
         assertEq(
-            usdc.balanceOf(address(vault)),
-            RESERVE + handler.ghostUsdcIn() - handler.ghostUsdcOut()
+            usdc.balanceOf(address(vault)), RESERVE + handler.ghostUsdcIn() - handler.ghostUsdcOut()
         );
     }
 

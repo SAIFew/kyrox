@@ -147,8 +147,12 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
     error SlippageExceeded(uint256 amountOut, uint256 minAmountOut);
     error DeadlineExpired(uint256 deadline);
 
-    constructor(address usdc_, address sequencerUptimeFeed_, address admin, RiskParams memory risk)
-    {
+    constructor(
+        address usdc_,
+        address sequencerUptimeFeed_,
+        address admin,
+        RiskParams memory risk
+    ) {
         if (usdc_ == address(0) || sequencerUptimeFeed_ == address(0) || admin == address(0)) {
             revert ZeroAddress();
         }
@@ -444,7 +448,9 @@ contract KyroxMainnetVault is AccessControl, Pausable, ReentrancyGuard {
 
     function _consumeLimits(uint256 usdcNotional) private {
         RiskParams memory risk = _risk;
-        if (usdcNotional > risk.maxTradeUsdc) revert TradeTooLarge(usdcNotional, risk.maxTradeUsdc);
+        if (usdcNotional > risk.maxTradeUsdc) {
+            revert TradeTooLarge(usdcNotional, risk.maxTradeUsdc);
+        }
         uint256 day = currentDay();
         uint256 used = dailyVolume[msg.sender][day] + usdcNotional;
         if (used > risk.dailyLimitUsdc) revert DailyLimitExceeded(used, risk.dailyLimitUsdc);

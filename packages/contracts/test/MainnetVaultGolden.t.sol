@@ -30,7 +30,11 @@ contract MainnetVaultGoldenTest is MainnetVaultBase {
         assertGt(index, 0);
     }
 
-    function _readVector(string memory json, uint256 index) internal pure returns (Vector memory v) {
+    function _readVector(string memory json, uint256 index)
+        internal
+        pure
+        returns (Vector memory v)
+    {
         string memory key = string.concat(".vectors[", vm.toString(index), "]");
         v.name = vm.parseJsonString(json, string.concat(key, ".name"));
         v.side = vm.parseJsonString(json, string.concat(key, ".side"));
@@ -46,11 +50,13 @@ contract MainnetVaultGoldenTest is MainnetVaultBase {
     function _checkVector(Vector memory v) internal {
         MockAggregator feed = new MockAggregator(v.feedDecimals);
         feed.set(int256(v.feedAnswer), block.timestamp);
-        KyroxSyntheticStock token = new KyroxSyntheticStock("Golden", "kGLD", v.stockDecimals, admin);
+        KyroxSyntheticStock token =
+            new KyroxSyntheticStock("Golden", "kGLD", v.stockDecimals, admin);
 
         KyroxMainnetVault.RiskParams memory risk = _risk();
         risk.spreadBps = v.spreadBps;
-        KyroxMainnetVault vlt = new KyroxMainnetVault(address(usdc), address(sequencer), admin, risk);
+        KyroxMainnetVault vlt =
+            new KyroxMainnetVault(address(usdc), address(sequencer), admin, risk);
 
         vm.startPrank(admin);
         token.grantRole(token.VAULT_ROLE(), address(vlt));
