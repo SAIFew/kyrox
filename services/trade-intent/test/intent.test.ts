@@ -196,7 +196,7 @@ describe("prepareTradeIntent", () => {
       { ...canonical, sourceChainId: 84_532 },
       { ...canonical, feedAddress: OTHER_TOKEN },
       { ...canonical, simulated: true },
-      { ...canonical, publishedAt: NOW + 1 },
+      { ...canonical, publishedAt: NOW + 6 },
     ];
     for (const published of divergences) {
       await expect(

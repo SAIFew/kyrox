@@ -8,6 +8,12 @@ import {
 
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
+/**
+ * Allow for small host/chain clock skew in local Anvil and CI. A timestamp more
+ * than this far in the future still fails closed.
+ */
+const MAX_CLOCK_SKEW_SECONDS = 5;
+
 /** The exact tuple returned by KyroxExchange.observation(stockToken). */
 export interface CanonicalObservation {
   readonly priceUsdcPerWholeToken: bigint;
@@ -68,7 +74,10 @@ export function assertCanonicalObservation(params: {
   ) {
     mismatch("Exchange returned a malformed canonical observation.");
   }
-  if (canonical.publishedAt > nowSeconds || canonical.sourceUpdatedAt > canonical.publishedAt) {
+  if (
+    canonical.publishedAt > nowSeconds + MAX_CLOCK_SKEW_SECONDS ||
+    canonical.sourceUpdatedAt > canonical.publishedAt
+  ) {
     mismatch("Exchange returned a future canonical observation timestamp.");
   }
   if (canonical.priceUsdcPerWholeToken !== observation.priceUsdcPerWholeToken) {

@@ -153,6 +153,37 @@ describe("server-issued quote boundary", () => {
     expect(intent.hash).toMatch(/^0x[0-9a-f]{64}$/);
   });
 
+  it("tolerates bounded host/chain clock skew but rejects future observations", async () => {
+    const policy = new FakePolicy();
+    const skewed = (seconds: number) => ({
+      ...reader,
+      readObservation: async () => ({ ...canonical, publishedAt: NOW + seconds }),
+    });
+    const tolerated = service(policy, 60, skewed(2));
+    await expect(
+      tolerated.issueQuote({
+        session: { trader: TRADER },
+        asset,
+        observation,
+        side: "buy",
+        amountIn: 1_000_000n,
+        maxSlippageBps: 50,
+      }),
+    ).resolves.toMatchObject({ ttlSeconds: 60 });
+
+    const rejected = service(policy, 60, skewed(6));
+    await expect(
+      rejected.issueQuote({
+        session: { trader: TRADER },
+        asset,
+        observation,
+        side: "buy",
+        amountIn: 1_000_000n,
+        maxSlippageBps: 50,
+      }),
+    ).rejects.toMatchObject({ code: "QUOTE_MISMATCH" });
+  });
+
   it("rejects a different trader wallet and missing authentication", async () => {
     const policy = new FakePolicy();
     const { quoteService, result } = await issued(policy);
