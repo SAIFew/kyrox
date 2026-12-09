@@ -1,6 +1,29 @@
-# Generated media formats are never uploaded to either web deployment.
-**/*.mp4
-**/*.webm
-**/*.mov
-**/*.aiff
-**/*.wav
+# Local planning and third-party skill material
+.agents/
+research/
+skills-lock.json
+
+# Marketing source artwork and build output that the web application does not consume
+apps/marketing/public/
+apps/marketing/.next/
+apps/marketing/out/
+apps/marketing/tsconfig.tsbuildinfo
+
+# Local build, coverage and compiler caches
+apps/web/.next/
+apps/web/tsconfig.tsbuildinfo
+packages/contracts/lib/
+packages/contracts/out/
+packages/contracts/cache/
+packages/contracts/broadcast/
+services/mcp-server/build/
+services/mcp-server/*.egg-info/
+
+# Unused local brand source copy
+apps/web/public/brand/kyrox-logo-gradient-400.png
+
+# Local environment and deployment state
+.env
+.env.*
+!.env.example
+.vercel/
