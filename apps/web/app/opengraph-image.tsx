@@ -1,19 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { ImageResponse } from "next/og";
+
+import { KYROX_LOGO_DATA_URI } from "../lib/kyrox-logo-data";
 
 export const alt = "KYROX — Reference prices for tokenized equities";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const candidates = [
-  join(process.cwd(), "public/brand/kyrox-logo-gradient-transparent-410.png"),
-  join(process.cwd(), "apps/web/public/brand/kyrox-logo-gradient-transparent-410.png"),
-];
-const fallback = candidates[1] as string;
-const logoPath = candidates.find((candidate) => existsSync(candidate)) ?? fallback;
-const logo = `data:image/png;base64,${readFileSync(logoPath).toString("base64")}`;
+const logo = KYROX_LOGO_DATA_URI;
 
 export default function OpengraphImage() {
   return new ImageResponse(
