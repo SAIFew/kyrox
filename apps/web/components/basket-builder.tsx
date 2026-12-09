@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { toBaseUnits } from "@kyrox/core";
 
 import type { QuotePayload } from "../lib/market-types";
 import { api } from "../lib/api";
+import { formatPrice } from "../lib/format";
+import { assetDisplayName, settlementDisplayName } from "../lib/presentation";
 import { resolveWalletNetwork, sendTransaction, walletErrorMessage } from "../lib/wallet";
 import { useAccount } from "./account-provider";
-import { ArrowUpRight, MinusIcon, PlusIcon } from "./icons";
+import { CompanyLogo } from "./company-logo";
+import { ArrowUpRight, InfoIcon, LayersIcon, MinusIcon, PlusIcon } from "./icons";
 
 interface Leg {
   symbol: string;
@@ -127,15 +131,23 @@ export function BasketBuilder() {
 
   if (session === null) {
     return (
-      <div className="panel">
+      <div className="empty-state">
+        <span className="empty-icon">
+          <LayersIcon size={22} />
+        </span>
         <h2>Sign in to build a basket</h2>
-        <p className="muted">
-          A basket combines up to four test-stock legs. Each leg is still constrained by the same
-          per-trade and daily limits.
+        <p>
+          A basket combines up to four equity legs. Each leg is still constrained by the
+          same per-trade and daily limits.
         </p>
-        <button className="button button-primary" onClick={openAuth}>
-          Sign in <ArrowUpRight size={15} />
-        </button>
+        <div className="empty-actions">
+          <button className="button button-primary" onClick={openAuth}>
+            Sign in <ArrowUpRight size={15} />
+          </button>
+          <Link className="button button-ghost" href="/markets">
+            Browse markets
+          </Link>
+        </div>
       </div>
     );
   }
@@ -153,125 +165,176 @@ export function BasketBuilder() {
         </div>
       )}
 
-      <section className="panel">
-        <div className="panel-head">
-          <div>
-            <h2>Basket builder</h2>
-            <p className="muted small">
-              Up to four buys. Quotes are independent and expire in 30 seconds.
-            </p>
+      <div className="basket-layout">
+        <div className="basket-main">
+          <div className="basket-steps" aria-label="Basket workflow">
+            <span className={`basket-step ${basket === null ? "is-active" : ""}`}>
+              <span>1</span> Build
+            </span>
+            <span className={`basket-step ${basket !== null ? "is-active" : ""}`}>
+              <span>2</span> Review
+            </span>
+            <span className="basket-step">
+              <span>3</span> Sign
+            </span>
           </div>
-          <span className="sim-badge">Simulated preview</span>
-        </div>
-
-        {legs.map((leg, index) => (
-          <div className="basket-leg" key={`${leg.symbol}-${index}`}>
-            <label className="field">
-              <span className="field-label">
-                <span>Asset</span>
-              </span>
-              <select
-                value={leg.symbol}
-                onChange={(event) => updateLeg(index, { symbol: event.target.value })}
-              >
-                {SYMBOLS.map((symbol) => (
-                  <option key={symbol} value={symbol}>
-                    {symbol}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span className="field-label">
-                <span>Amount</span>
-                <span className="muted small">tUSDC</span>
-              </span>
-              <input
-                inputMode="decimal"
-                value={leg.amount}
-                onChange={(event) => updateLeg(index, { amount: event.target.value })}
-                placeholder="100"
-              />
-            </label>
-            <button
-              type="button"
-              className="button button-ghost button-small"
-              onClick={() => {
-                setLegs((current) => current.filter((_, i) => i !== index));
-                setBasket(null);
-              }}
-              disabled={legs.length === 1}
-              aria-label="Remove leg"
-            >
-              <MinusIcon size={14} />
-            </button>
-          </div>
-        ))}
-
-        <div className="page-head-actions">
-          <button
-            type="button"
-            className="button button-ghost button-small"
-            onClick={() =>
-              setLegs((current) =>
-                current.length >= 4 ? current : [...current, { symbol: "tNVDA", amount: "100" }],
-              )
-            }
-            disabled={legs.length >= 4}
-          >
-            <PlusIcon size={14} /> Add leg
-          </button>
-          <button
-            type="button"
-            className="button button-primary"
-            onClick={() => void quote()}
-            disabled={busy !== "" || legs.some((leg) => Number(leg.amount) <= 0)}
-          >
-            {busy === "quote" ? "Quoting…" : "Get basket quote"}
-          </button>
-        </div>
-      </section>
-
-      {basket !== null && (
-        <section className="panel">
-          <div className="panel-head">
-            <div>
-              <h2>Review {basket.quotes.length} legs</h2>
-              <p className="muted small">
-                Total {Number(basket.totalUsdc) / 1_000_000} tUSDC · {basket.executionNote}
-              </p>
+          <section className="panel">
+            <div className="panel-head">
+              <div>
+                <h2>Basket builder</h2>
+                <p className="muted small">
+                  Up to four buys. Quotes are independent and expire in 30 seconds.
+                </p>
+              </div>
+              <span className="sim-badge">Market</span>
             </div>
-          </div>
-          <div className="status-table">
-            {basket.quotes.map((entry) => (
-              <div className="status-row" key={entry.quoteId}>
-                <div className="status-row-main">
-                  <strong>{entry.symbol}</strong>
-                  <span>
-                    Pay {entry.amountInLabel} tUSDC · receive ≈ {entry.amountOutLabel} shares
+
+            {legs.map((leg, index) => (
+              <div className="basket-leg" key={`${leg.symbol}-${index}`}>
+                <label className="field">
+                  <span className="field-label">
+                    <span>Asset</span>
                   </span>
-                </div>
-                <span className="muted small">{entry.priceUsdc} tUSDC</span>
+                  <div className="basket-asset-select">
+                    <CompanyLogo symbol={leg.symbol} size={28} decorative />
+                    <select
+                      name={`basket-asset-${index}`}
+                      value={leg.symbol}
+                      onChange={(event) => updateLeg(index, { symbol: event.target.value })}
+                    >
+                      {SYMBOLS.map((symbol) => (
+                        <option key={symbol} value={symbol}>
+                          {assetDisplayName(symbol)} ({symbol})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </label>
+                <label className="field">
+                  <span className="field-label">
+                    <span>Amount</span>
+                    <span className="muted small">{settlementDisplayName()}</span>
+                  </span>
+                  <input
+                    inputMode="decimal"
+                    name={`basket-amount-${index}`}
+                    autoComplete="off"
+                    value={leg.amount}
+                    onChange={(event) => updateLeg(index, { amount: event.target.value })}
+                    placeholder="100"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="button button-ghost button-small"
+                  onClick={() => {
+                    setLegs((current) => current.filter((_, i) => i !== index));
+                    setBasket(null);
+                  }}
+                  disabled={legs.length === 1}
+                  aria-label="Remove leg"
+                >
+                  <MinusIcon size={14} />
+                </button>
               </div>
             ))}
+
+            <div className="page-head-actions">
+              <button
+                type="button"
+                className="button button-ghost button-small"
+                onClick={() =>
+                  setLegs((current) =>
+                    current.length >= 4
+                      ? current
+                      : [...current, { symbol: "tNVDA", amount: "100" }],
+                  )
+                }
+                disabled={legs.length >= 4}
+              >
+                <PlusIcon size={14} /> Add leg
+              </button>
+              <button
+                type="button"
+                className="button button-primary"
+                onClick={() => void quote()}
+                disabled={busy !== "" || legs.some((leg) => Number(leg.amount) <= 0)}
+              >
+                {busy === "quote" ? "Quoting…" : "Get basket quote"}
+              </button>
+            </div>
+          </section>
+
+          {basket !== null && (
+            <section className="panel">
+              <div className="panel-head">
+                <div>
+                  <h2>
+                    Review {basket.quotes.length} {basket.quotes.length === 1 ? "leg" : "legs"}
+                  </h2>
+                  <p className="muted small">
+                    Total {Number(basket.totalUsdc) / 1_000_000} {settlementDisplayName()} ·{" "}
+                    {basket.executionNote}
+                  </p>
+                </div>
+              </div>
+              <div className="status-table">
+                {basket.quotes.map((entry) => (
+                  <div className="status-row" key={entry.quoteId}>
+                    <div className="status-row-main">
+                      <strong className="basket-review-asset">
+                        <CompanyLogo symbol={entry.symbol} size={20} decorative />
+                        {assetDisplayName(entry.symbol)}
+                      </strong>
+                      <span>
+                        Pay {entry.amountInLabel} {settlementDisplayName()} · receive ≈{" "}
+                        {entry.amountOutLabel} shares
+                      </span>
+                    </div>
+                    <span className="muted small">
+                      {formatPrice(entry.priceUsdc)} {settlementDisplayName()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="page-head-actions">
+                <button
+                  className="button button-primary"
+                  type="button"
+                  onClick={() => void execute()}
+                  disabled={busy !== ""}
+                >
+                  {busy === "execute"
+                    ? "Executing…"
+                    : basket.mode === "demo"
+                      ? "Execute order"
+                      : "Prepare and sign each leg"}
+                </button>
+              </div>
+              <p className="muted small">{basket.disclaimer}</p>
+            </section>
+          )}
+        </div>
+
+        <aside className="basket-aside">
+          <section className="panel">
+            <h2>Basket rules</h2>
+            <ul className="check-list">
+              <li>Each leg is quoted independently against its market price.</li>
+              <li>Quotes expire after 30 seconds and are recomputed at preparation.</li>
+              <li>The same per-order and daily notional limits apply to every leg.</li>
+              <li>A stale price blocks the leg instead of estimating an output.</li>
+            </ul>
+          </section>
+          <div className="callout callout-warn">
+            <InfoIcon size={15} />
+            <p>
+              Basket quotes are not a single atomic order. In this environment, each leg is prepared
+              and signed separately by your wallet.
+            </p>
           </div>
-          <div className="page-head-actions">
-            <button
-              className="button button-primary"
-              type="button"
-              onClick={() => void execute()}
-              disabled={busy !== ""}
-            >
-              {busy === "execute"
-                ? "Executing…"
-                : basket.mode === "demo"
-                  ? "Execute in preview"
-                  : "Prepare and sign each leg"}
-            </button>
-          </div>
-          <p className="muted small">{basket.disclaimer}</p>
-        </section>
-      )}
+        </aside>
+      </div>
     </div>
   );
 }

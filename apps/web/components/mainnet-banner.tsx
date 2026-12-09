@@ -18,8 +18,8 @@ export function MainnetBanner() {
       <div className="callout callout-safe mainnet-home-banner" role="status">
         <ShieldIcon size={17} />
         <p>
-          <strong>Base Mainnet release.</strong> Market data and demo balances are simulated. Real
-          ETH, USDC, WETH, cbBTC, AERO and VIRTUAL balances can be read for any public address.
+          <strong>Base Mainnet release.</strong> Market data and preview balances are simulated.
+          Real ETH, USDC, WETH, cbBTC, AERO and VIRTUAL balances can be read for any public address.
           Trade preparation stays disabled unless the deployed, audited, owner-approved vault gates
           are active.{" "}
           <Link className="text-link" href="/mainnet">

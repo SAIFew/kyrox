@@ -17,7 +17,6 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
 
   return (
     <div className="page-width not-found">
-      <p className="eyebrow">System notice</p>
       <h1>Something interrupted this view.</h1>
       <p className="page-lead" role="alert">
         The interface hit an unexpected error. Retry this view, or return to the market list. Your

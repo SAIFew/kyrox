@@ -10,6 +10,7 @@ import type {
   PortfolioPayload,
   PortfolioPosition,
 } from "../market-types.js";
+import type { LiveQuote } from "../market-data/live.js";
 import { DEMO_ASSETS, demoAsset, demoSnapshot, priceAt } from "./market.js";
 
 export { isDemoMode } from "./mode.js";
@@ -641,6 +642,7 @@ function signedUsdc(value: bigint): string {
 export function demoPortfolio(
   session: DemoSession,
   now = Math.floor(Date.now() / 1000),
+  quotes?: Readonly<Record<string, LiveQuote>>,
 ): PortfolioPayload {
   const positions: PortfolioPosition[] = [];
   let stockValue = 0n;
@@ -649,11 +651,29 @@ export function demoPortfolio(
 
   for (const asset of DEMO_ASSETS) {
     const amount = balanceOf(session, asset.symbol);
-    const snapshot = demoSnapshot(asset.symbol, now);
-    const price = BigInt(Math.round(Number(snapshot.priceUsdc) * 1_000_000));
-    const previous = priceAt(asset.symbol, now - 86_400);
-    const value = toUsdc(amount, price, asset.decimals);
-    const previousValue = toUsdc(amount, previous, asset.decimals);
+    const quote = quotes?.[asset.symbol];
+    let price = 0n;
+    let previous = 0n;
+    let changePct: number | null = null;
+    let missing = false;
+    if (quote !== undefined) {
+      price = BigInt(Math.round(quote.price * 1_000_000));
+      previous = BigInt(Math.round(quote.previousClose * 1_000_000));
+      changePct =
+        quote.previousClose > 0
+          ? Number((((quote.price - quote.previousClose) / quote.previousClose) * 100).toFixed(2))
+          : null;
+    } else if (quotes === undefined) {
+      const snapshot = demoSnapshot(asset.symbol, now);
+      price = BigInt(Math.round(Number(snapshot.priceUsdc) * 1_000_000));
+      previous = priceAt(asset.symbol, now - 86_400);
+      changePct = snapshot.change24hPct;
+    } else {
+      missing = true;
+      stale = true;
+    }
+    const value = price > 0n ? toUsdc(amount, price, asset.decimals) : 0n;
+    const previousValue = previous > 0n ? toUsdc(amount, previous, asset.decimals) : 0n;
     const change = value - previousValue;
     stockValue += value;
     stockChange += change;
@@ -675,18 +695,17 @@ export function demoPortfolio(
       name: asset.name,
       decimals: asset.decimals,
       amount: fromBaseUnits(amount, asset.decimals),
-      priceUsdc: fromBaseUnits(price, 6),
-      valueUsdc: fromBaseUnits(value, 6),
-      change24hPct: snapshot.change24hPct,
-      change24hUsdc: signedUsdc(change),
-      stale: false,
+      priceUsdc: price > 0n ? fromBaseUnits(price, 6) : null,
+      valueUsdc: price > 0n ? fromBaseUnits(value, 6) : null,
+      change24hPct: changePct,
+      change24hUsdc: price > 0n ? signedUsdc(change) : null,
+      stale: missing,
       simulated: true,
       avgCostUsdc: avgCost === null ? null : fromBaseUnits(avgCost, 6),
       costBasisUsdc: coveredCost === null ? null : fromBaseUnits(coveredCost, 6),
       unrealizedPnlUsdc: pnl === null ? null : signedUsdc(pnl),
       unrealizedPnlPct: pnlPct,
     });
-    if (snapshot.fresh !== true) stale = true;
   }
 
   const cashAmount = balanceOf(session, "tUSDC");
@@ -696,8 +715,14 @@ export function demoPortfolio(
 
   const slices: AllocationSlice[] = DEMO_ASSETS.map((asset) => {
     const amount = balanceOf(session, asset.symbol);
-    const price = priceAt(asset.symbol, now);
-    const value = toUsdc(amount, price, asset.decimals);
+    const quote = quotes?.[asset.symbol];
+    const price =
+      quote !== undefined
+        ? BigInt(Math.round(quote.price * 1_000_000))
+        : quotes === undefined
+          ? priceAt(asset.symbol, now)
+          : 0n;
+    const value = price > 0n ? toUsdc(amount, price, asset.decimals) : 0n;
     return {
       symbol: asset.symbol,
       name: asset.name,

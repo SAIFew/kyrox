@@ -1,6 +1,6 @@
 import { TESTNET_ASSETS, fromBaseUnits } from "@kyrox/core";
 
-import { demoMarketList } from "@/lib/demo/market";
+import { liveMarketList } from "@/lib/market-data/live";
 import { isDemoMode } from "@/lib/demo/mode";
 import { assetAddress } from "@/lib/server/env";
 import { isObservationFresh } from "@/lib/server/freshness";
@@ -14,7 +14,8 @@ export async function GET(req: Request) {
   try {
     const now = Math.floor(Date.now() / 1_000);
     if (isDemoMode()) {
-      return json({ environment: environmentInfo(), asOf: now, markets: demoMarketList(now) });
+      const markets = await liveMarketList();
+      return json({ environment: environmentInfo(), asOf: now, markets });
     }
     if (!rateLimit(`markets:${clientIp(req)}`, 60)) {
       return error("Too many market requests.", 429, "rate_limited");

@@ -5,7 +5,7 @@ import { BasketBuilder } from "../../components/basket-builder";
 export const metadata: Metadata = {
   title: "Basket builder",
   description:
-    "Build a portfolio of up to four test stocks with one review. Each leg is constrained by the same policy and freshness checks.",
+    "Build a portfolio of up to four equity instruments with one review. Each leg is constrained by the same policy and freshness checks.",
 };
 
 export default function BasketPage() {
@@ -13,11 +13,10 @@ export default function BasketPage() {
     <div className="page-width page-stack">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Portfolio request</p>
-          <h1>Build a basket.</h1>
+          <h1>Basket</h1>
           <p className="page-lead">
-            Choose up to four test stocks and one budget. Quotes are independent, expire in 30
-            seconds, and never bypass per-trade or daily limits.
+            Choose up to four equity instruments and a budget. Each leg is quoted
+            independently and remains subject to the same policy and freshness checks.
           </p>
         </div>
       </header>

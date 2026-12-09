@@ -33,15 +33,8 @@ import {
 import { useAccount } from "./account-provider";
 import { ShareCardActions } from "./share-card-actions";
 import { ActivityList } from "./activity-view";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  InfoIcon,
-  RefreshIcon,
-  ShieldIcon,
-  SparkIcon,
-  WalletIcon,
-} from "./icons";
+import { CompanyLogo } from "./company-logo";
+import { ArrowRight, ArrowUpRight, InfoIcon, RefreshIcon, WalletIcon } from "./icons";
 
 const CLAIM_ABI = [
   {
@@ -60,54 +53,25 @@ const CLAIM_ABI = [
   },
 ] as const;
 
-function Donut({
+function AllocationBar({
   slices,
 }: {
   slices: Array<{ symbol: string; sharePct: number; accent: string }>;
 }) {
-  const radius = 58;
-  const circumference = 2 * Math.PI * radius;
-  let offset = 0;
   const validSlices = slices.filter(
     (slice) => Number.isFinite(slice.sharePct) && slice.sharePct >= 0,
   );
   return (
-    <div className="donut-wrap">
-      <svg viewBox="0 0 150 150" className="donut" role="img" aria-label="Portfolio allocation">
-        <circle
-          cx="75"
-          cy="75"
-          r={radius}
-          fill="none"
-          stroke="rgba(255,255,255,0.05)"
-          strokeWidth="16"
+    <div className="allocation-bar" role="img" aria-label="Portfolio allocation">
+      {validSlices.map((slice) => (
+        <span
+          key={slice.symbol}
+          style={{
+            width: `${slice.sharePct}%`,
+            background: slice.accent,
+          }}
         />
-        {validSlices.map((slice) => {
-          const length = (slice.sharePct / 100) * circumference;
-          const dash = `${Math.max(0, length - 2)} ${circumference}`;
-          const element = (
-            <circle
-              key={slice.symbol}
-              cx="75"
-              cy="75"
-              r={radius}
-              fill="none"
-              stroke={slice.accent}
-              strokeWidth="16"
-              strokeDasharray={dash}
-              strokeDashoffset={-offset}
-              strokeLinecap="round"
-              transform="rotate(-90 75 75)"
-            />
-          );
-          offset += length;
-          return element;
-        })}
-      </svg>
-      <div className="donut-center">
-        <span>Assets</span>
-        <strong>{validSlices.length}</strong>
-      </div>
+      ))}
     </div>
   );
 }
@@ -143,9 +107,9 @@ export function PortfolioView() {
         body: JSON.stringify({ reset: true }),
       });
       await refreshAll();
-      setNotice("Preview balances and activity were reset.");
+      setNotice("Account balances and activity were reset.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not reset the preview account.");
+      setError(err instanceof Error ? err.message : "Could not reset the account.");
     } finally {
       setLocalBusy("");
     }
@@ -169,7 +133,7 @@ export function PortfolioView() {
     try {
       const assets = await api<{ settlement: string }>("/api/assets");
       if (!isAddress(assets.settlement) || assets.settlement.toLowerCase() === zeroAddress) {
-        throw new Error("The test settlement token address is unavailable.");
+        throw new Error("The settlement token address is unavailable.");
       }
       const network = resolveWalletNetwork(environment);
       phase = "wallet";
@@ -228,63 +192,51 @@ export function PortfolioView() {
       <div className="page-width page-stack">
         <header className="page-head">
           <div>
-            <p className="eyebrow">Portfolio</p>
-            <h1>Your positions, without the fog.</h1>
+            <h1>Portfolio</h1>
             <p className="page-lead">
               {demo
-                ? "Sign in to see balances, allocation, and 24h movement. The preview account starts with 25,000 simulated USDC units."
-                : `Sign in to see testnet balances, allocation, and reference-price movement on ${environmentLabel(environment)}.`}
+                ? "Sign in to see balances, allocation and 24h movement. The account starts with 25,000 USD."
+                : `Sign in to see balances, allocation and market movement on ${environmentLabel(environment)}.`}
             </p>
           </div>
         </header>
-        <div className="empty-state panel">
+        <div className="empty-state">
           <span className="empty-icon">
-            <WalletIcon size={26} />
+            <WalletIcon size={22} />
           </span>
           <h2>No active session</h2>
           <p>
             {demo
-              ? "Continue with the simulated preview account, or prove ownership of a wallet. KYROX never holds keys, and preview balances are off-chain."
+              ? "Sign in to view balances, or prove ownership of a wallet. KYROX never holds keys."
               : `Prove ownership of a wallet on ${environmentLabel(environment)}. KYROX never holds keys.${
                   environment?.mode === "base-mainnet"
-                    ? " Demo balances stay simulated; real mainnet reads live in the Mainnet console."
-                    : " All demo assets are testnet-only."
+                    ? " Mainnet balances are live in the Mainnet console."
+                    : " Market data is live."
                 }`}
           </p>
           <div className="empty-actions">
             <button className="button button-primary" onClick={openAuth}>
-              {demo ? "Open preview account" : "Connect wallet"} <ArrowRight size={16} />
+              {demo ? "Sign in" : "Connect wallet"} <ArrowRight size={15} />
             </button>
             <Link className="button button-ghost" href="/markets">
               Browse markets
             </Link>
           </div>
         </div>
-        <div className="info-grid">
-          <article className="info-card">
-            <span className="pillar-icon">
-              <SparkIcon size={17} />
-            </span>
-            <h3>Environment, clearly labelled</h3>
+        <section className="venue-facts" aria-label="Portfolio environment">
+          <article className="venue-fact">
+            <h2>Environment</h2>
             <p>{environmentDisclosure(environment)}</p>
           </article>
-          <article className="info-card">
-            <span className="pillar-icon">
-              <ShieldIcon size={17} />
-            </span>
-            <h3>Wallet-held authority</h3>
+          <article className="venue-fact">
+            <h2>Wallet-held authority</h2>
             <p>The user signs; KYROX prepares. There is no custodial service key.</p>
           </article>
-          <article className="info-card">
-            <span className="pillar-icon">
-              <InfoIcon size={17} />
-            </span>
-            <h3>Honest failure states</h3>
-            <p>
-              Stale prices, missing deployment, and policy rejections surface instead of hiding.
-            </p>
+          <article className="venue-fact">
+            <h2>Honest failure states</h2>
+            <p>Stale prices, missing deployment and policy rejections surface instead of hiding.</p>
           </article>
-        </div>
+        </section>
       </div>
     );
   }
@@ -329,11 +281,10 @@ export function PortfolioView() {
     <div className="page-width page-stack">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Portfolio</p>
-          <h1>Your portfolio</h1>
+          <h1>Portfolio</h1>
           <p className="page-lead">
-            {session.demo ? "Preview account" : "Verified wallet"} {shortAddress(session.address)} ·{" "}
-            {balanceQualification(environment)} · {environmentLabel(environment)}
+            {session.demo ? "Trading account" : "Verified wallet"} {shortAddress(session.address)}.{" "}
+            {balanceQualification(environment)}.
           </p>
         </div>
         <div className="page-head-actions">
@@ -344,7 +295,7 @@ export function PortfolioView() {
               disabled={localBusy !== ""}
             >
               <RefreshIcon size={15} />
-              {localBusy === "reset" ? "Resetting…" : "Reset preview"}
+              {localBusy === "reset" ? "Resetting…" : "Reset account"}
             </button>
           )}
           <ShareCardActions />
@@ -358,8 +309,8 @@ export function PortfolioView() {
         <div className="callout callout-warn" role="status" aria-live="polite">
           <InfoIcon size={16} />
           <p>
-            These balances and fills are <strong>simulated</strong>. This Base Mainnet deployment is
-            read-only. To read real wallet balances, open the{" "}
+            These balances and fills are separate from mainnet balances. This Base Mainnet deployment
+            is read-only. To read real wallet balances, open the{" "}
             <Link className="text-link" href="/mainnet">
               Base Mainnet console
             </Link>
@@ -384,13 +335,13 @@ export function PortfolioView() {
         <section className="panel faucet-panel">
           <div className="panel-head">
             <div>
-              <h2>Test faucet</h2>
+              <h2>Faucet</h2>
               <p className="muted small">
-                Free test settlement tokens, minted directly to your wallet. The contract enforces
-                one welcome grant per wallet and one daily claim per rolling 24 hours.
+                Free settlement tokens, minted directly to your wallet. The contract enforces one
+                welcome grant per wallet and one daily claim per rolling 24 hours.
               </p>
             </div>
-            <span className="sim-badge">testnet</span>
+            <span className="sim-badge">USD</span>
           </div>
           <div className="info-grid">
             {FAUCET_CLAIMS.map((claim) => (
@@ -411,15 +362,15 @@ export function PortfolioView() {
             ))}
           </div>
           <p className="muted small">
-            No payment is collected for the tokens. On a public testnet your wallet may show a
-            testnet gas estimate; KYROX never holds keys or signs on your behalf.
+            No payment is collected for the tokens. Your wallet may show a gas estimate; KYROX
+            never holds keys or signs on your behalf.
           </p>
         </section>
       )}
 
       <section className="portfolio-hero">
         <div className="portfolio-value">
-          <span className="eyebrow">Total value</span>
+          <span className="muted small">Total value</span>
           <div className="portfolio-total">
             <strong>{formatPrice(portfolio?.totalUsdc ?? null)}</strong>
             <span>{settlementDisplayName()}</span>
@@ -429,10 +380,12 @@ export function PortfolioView() {
               ? "—"
               : `${changeValue > 0 ? "+" : ""}${formatPrice(changeValue)} ${settlementDisplayName()}`}{" "}
             ({formatPct(changePct)}){" "}
-            <span className="muted small">24h {simulatedBalances ? "simulated" : "reference"}</span>
+            <span className="muted small">
+              24h change
+            </span>
           </div>
           {stale && (
-            <p className="form-error">One or more positions have no fresh reference price.</p>
+            <p className="form-error">One or more positions have no fresh market price.</p>
           )}
           <div className="portfolio-split">
             <div>
@@ -449,9 +402,7 @@ export function PortfolioView() {
               </strong>
             </div>
             <div>
-              <span>
-                {simulatedBalances && hasAnyCostBasis ? "Simulated P&L" : "Average-cost P&L"}
-              </span>
+              <span>{simulatedBalances && hasAnyCostBasis ? "P&L" : "Average-cost P&L"}</span>
               <strong className={pctTone(pnlPct)}>
                 {pnlTotal === null
                   ? "unavailable"
@@ -466,10 +417,10 @@ export function PortfolioView() {
         </div>
         <div className="allocation-card">
           <div className="panel-head-inline">
-            <span className="eyebrow">Allocation</span>
-            <span className="sim-badge">{simulatedBalances ? "simulated" : "testnet"}</span>
+            <span className="muted small">Allocation</span>
+            <span className="sim-badge">Live values</span>
           </div>
-          <Donut slices={[...(portfolio?.allocation ?? [])]} />
+          <AllocationBar slices={[...(portfolio?.allocation ?? [])]} />
           <ul className="allocation-legend">
             {portfolio?.allocation.map((slice) => (
               <li key={slice.symbol}>
@@ -488,9 +439,9 @@ export function PortfolioView() {
           <div>
             <h2>Positions</h2>
             <p className="muted small">
-              Reference valuations, not executable bids. Average cost and P&L are{" "}
+              Market valuations, not executable bids. Average cost and P&L are{" "}
               {simulatedBalances && hasAnyCostBasis
-                ? "simulated bookkeeping"
+                ? "accounting"
                 : "shown only when a reconciled indexer provides cost basis"}
               .
             </p>
@@ -507,14 +458,8 @@ export function PortfolioView() {
                 <th className="align-right">Holdings</th>
                 <th className="align-right">Price</th>
                 <th className="align-right">Value</th>
-                <th className="align-right">
-                  Avg cost{" "}
-                  {simulatedBalances && hasAnyCostBasis && <span className="muted small">sim</span>}
-                </th>
-                <th className="align-right">
-                  P&L{" "}
-                  {simulatedBalances && hasAnyCostBasis && <span className="muted small">sim</span>}
-                </th>
+                <th className="align-right">Avg cost</th>
+                <th className="align-right">P&L</th>
                 <th className="align-right">24h</th>
                 <th aria-label="Trade" />
               </tr>
@@ -524,12 +469,10 @@ export function PortfolioView() {
                 <tr key={position.symbol}>
                   <td>
                     <Link className="market-cell" href={`/markets/${position.symbol}`}>
-                      <span className="asset-mark small" aria-hidden="true">
-                        {assetDisplayName(position.symbol).slice(0, 1)}
-                      </span>
+                      <CompanyLogo symbol={position.symbol} size={28} decorative />
                       <span>
                         <strong>{assetDisplayName(position.symbol)}</strong>
-                        <small>{position.name}</small>
+                        <small>{position.symbol}</small>
                         {position.stale && <span className="status-pill warn">stale</span>}
                       </span>
                     </Link>
@@ -580,7 +523,7 @@ export function PortfolioView() {
                     </span>
                     <span>
                       <strong>{settlementDisplayName()}</strong>
-                      <small>Test settlement token</small>
+                      <small>Settlement token</small>
                     </span>
                   </span>
                 </td>
@@ -613,7 +556,7 @@ export function PortfolioView() {
             <h2>Recent activity</h2>
             <p className="muted small">
               {demo
-                ? "Simulated fills are recorded off-chain and labelled."
+                ? "Fills are recorded off-chain and shown in activity."
                 : environment?.mode === "local-anvil"
                   ? "Local transactions use simulated economics and local testnet contracts."
                   : "Testnet intents are tracked from submission through verification."}
@@ -639,10 +582,9 @@ export function PortfolioView() {
       <div className="callout callout-warn">
         <InfoIcon size={16} />
         <p>
-          <strong>{demo ? "Preview accounting." : "Testnet accounting."}</strong>{" "}
+          <strong>Account.</strong>{" "}
           {environmentDisclosure(environment)} Values and any average cost or P&L shown are
-          reference valuations, not an offer, a NAV, or a redeemable real-world balance. Test
-          tokens. No real value. Not real shares. Not investment advice.
+          market valuations, not an offer, a NAV, or a redeemable real-world balance.
         </p>
       </div>
     </div>

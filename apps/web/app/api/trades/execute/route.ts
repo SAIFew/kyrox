@@ -1,7 +1,9 @@
 import { isBaseMainnetDeployment } from "@/lib/chain-env";
 import { isDemoMode } from "@/lib/demo/mode";
-import { DemoQuoteError, executeDemoQuote } from "@/lib/demo/quote";
+import { DemoQuoteError, demoQuoteSymbol, executeDemoQuote } from "@/lib/demo/quote";
+import { DEMO_ASSETS } from "@/lib/demo/market";
 import { demoActivity, demoPortfolio, readDemoSession, writeDemoSession } from "@/lib/demo/session";
+import { getLiveSnapshot, liveQuotesFor } from "@/lib/market-data/live";
 import { getSession } from "@/lib/server/session";
 import {
   clientIp,
@@ -52,16 +54,19 @@ export async function POST(req: Request) {
       return error("Session expired. Start again.", 401, "auth", correlationId);
     }
     try {
-      const result = executeDemoQuote({ session: demo, quoteId, quoteToken });
+      const symbol = demoQuoteSymbol(quoteToken);
+      const snapshot = symbol === null ? undefined : await getLiveSnapshot(symbol);
+      const result = executeDemoQuote({ session: demo, quoteId, quoteToken, snapshot });
       await writeDemoSession(result.session);
       const activity = demoActivity(result.session);
       const first = activity[0];
+      const quotes = await liveQuotesFor(DEMO_ASSETS.map((asset) => asset.symbol));
       return json({
         fill: first === undefined ? null : { ...first, reference: result.fill.reference },
-        portfolio: demoPortfolio(result.session),
+        portfolio: demoPortfolio(result.session, undefined, quotes),
         activity,
         simulated: true,
-        message: "Simulated fill recorded. No blockchain transaction was created.",
+        message: "Fill recorded.",
       });
     } catch (err) {
       if (err instanceof DemoQuoteError) {

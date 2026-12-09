@@ -42,6 +42,7 @@ interface SessionResponse {
 
 interface AccountContextValue {
   ready: boolean;
+  environmentStatus: "loading" | "ready" | "error";
   session: SessionPayload | null;
   environment: EnvironmentInfo | null;
   portfolio: PortfolioPayload | null;
@@ -80,6 +81,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<SessionPayload | null>(null);
   const [environment, setEnvironment] = useState<EnvironmentInfo | null>(null);
+  const [environmentStatus, setEnvironmentStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
   const [portfolio, setPortfolio] = useState<PortfolioPayload | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [activityStale, setActivityStale] = useState(false);
@@ -146,11 +150,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       const response = await api<SessionResponse>("/api/auth/session");
       accountEpoch.current += 1;
       setEnvironment(response.environment);
+      setEnvironmentStatus("ready");
       applySession(response.session);
       setError("");
       setConnectionError("");
       await loadAccountData(response.session);
     } catch (err) {
+      setEnvironmentStatus("error");
       if (err instanceof ApiError && err.status === 401) return;
       setError(err instanceof Error ? err.message : "Could not reach the KYROX API.");
     } finally {
@@ -274,7 +280,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const signInDemo = useCallback(async () => {
     if (!isDemoEnvironment(environment)) {
-      setError("Preview accounts are only available in the demo environment.");
+      setError("Account access is unavailable.");
       return;
     }
     setBusy("demo");
@@ -287,7 +293,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       await refreshAll();
       setAuthOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start the preview account.");
+      setError(err instanceof Error ? err.message : "Could not start the account.");
     } finally {
       setBusy("");
     }
@@ -340,6 +346,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AccountContextValue>(
     () => ({
       ready,
+      environmentStatus,
       session,
       environment,
       portfolio,
@@ -363,6 +370,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     }),
     [
       ready,
+      environmentStatus,
       session,
       environment,
       portfolio,
@@ -480,9 +488,6 @@ function AuthModal() {
         <button className="icon-button modal-close" onClick={closeAuth} aria-label="Close">
           <CloseIcon size={16} />
         </button>
-        <span className="modal-eyebrow">
-          <ShieldIcon size={14} /> Non-custodial access
-        </span>
         <h2 id="auth-title">Sign in to KYROX</h2>
         <p className="modal-lead" id="auth-description">
           KYROX never holds your keys. Access is proven with a wallet signature, and every
@@ -517,9 +522,7 @@ function AuthModal() {
           <div className="callout callout-warn">
             <SparkIcon size={16} />
             <p>
-              This deployment is a <strong>simulated demo</strong>. The preview account has
-              simulated balances; wallet sign-in verifies ownership but trades stay off-chain and
-              are never broadcast.
+              Sign in to view balances, prepare orders and track activity. KYROX never holds keys.
             </p>
           </div>
         )}
@@ -529,7 +532,7 @@ function AuthModal() {
             <ShieldIcon size={16} />
             <p>
               This is the <strong>Base Mainnet reserve console</strong>. Signing in proves ownership
-              on chain 8453. Market data and the demo portfolio stay simulated. Any trade must be
+              on chain 8453. Portfolio values are shown separately from mainnet balances. Any trade must be
               signed by your wallet and is only prepared when the vault gates are active.
             </p>
           </div>
@@ -547,9 +550,9 @@ function AuthModal() {
             </span>
             <span>
               <strong>
-                {busy === "demo" ? "Opening preview…" : "Continue with preview account"}
+                {busy === "demo" ? "Opening account…" : "Continue to account"}
               </strong>
-              <small>Instant access · simulated portfolio · no wallet required</small>
+              <small>Instant access · no wallet required</small>
             </span>
             <ArrowUpRight size={16} />
           </button>
@@ -592,8 +595,8 @@ function AuthModal() {
         <p className="modal-foot">
           By continuing you accept the <a href="/legal">terms and risk disclosure</a> and the{" "}
           <a href="/privacy">privacy notice</a>. KYROX stores only your wallet address for this
-          session and never asks for personal documents. Test tokens. No real value. Not real
-          shares. Not investment advice.
+          session and never asks for personal documents. Market data may be delayed. Not investment
+          advice.
         </p>
       </div>
     </div>
@@ -624,7 +627,7 @@ export function ConnectButton() {
     >
       <span className={`account-dot ${session.demo ? "demo" : "live"}`} />
       <span className="account-address">{shortAddress(session.address)}</span>
-      {session.demo && <span className="account-tag">demo</span>}
+      {session.demo && <span className="account-tag">account</span>}
       {networkMatch &&
         (isWalletNetwork(wallet.chainId, network) ? (
           <span className="account-network ok" title={`${network.chainName} · ${network.chainId}`}>

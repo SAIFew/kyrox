@@ -26,7 +26,7 @@ export function MarketHoursBadge() {
   return (
     <span
       className="sim-badge market-hours-badge"
-      title="The US reference market is closed. KYROX testnet trading remains open."
+      title="The US market is closed. KYROX remains available for order review."
     >
       {state.label}
     </span>

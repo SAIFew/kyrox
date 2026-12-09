@@ -9,11 +9,9 @@ import {
 import { CopyButton, McpPlayground } from "../../components/mcp-playground";
 import {
   ArrowUpRight,
-  CodeIcon,
   InfoIcon,
   LayersIcon,
   ShieldIcon,
-  SparkIcon,
   TerminalIcon,
 } from "../../components/icons";
 import { MCP_TOOLS } from "../../lib/mcp/server";
@@ -47,14 +45,10 @@ export default function DevelopersPage() {
     <div className="page-width page-stack">
       <header className="page-head">
         <div>
-          <p className="eyebrow">
-            <CodeIcon size={14} /> Developers
-          </p>
-          <h1>Agent context without custody.</h1>
+          <h1>Developers</h1>
           <p className="page-lead">
             The KYROX MCP bridge speaks JSON-RPC over HTTP. It exposes read-only market data,
-            deterministic quote previews, and honest environment status. It cannot sign, send, or
-            transfer.
+            deterministic quote estimates and market status. It cannot sign, send or transfer.
           </p>
         </div>
         <DevelopersEnvironmentMeta />
@@ -83,7 +77,7 @@ export default function DevelopersPage() {
             </pre>
           </div>
           <ul className="mini-list">
-            <li>No API key is required for read-only preview tools.</li>
+            <li>No API key is required for read-only tools.</li>
             <li>GET returns server metadata and the tool catalogue.</li>
             <li>POST accepts JSON-RPC 2.0; notifications return 202.</li>
             <li>Responses include both text content and structured content.</li>
@@ -108,7 +102,7 @@ export default function DevelopersPage() {
           </div>
           <p className="muted small">
             Some hosts expect a top-level <code>mcpServers</code> object. No API key is required for
-            read-only tools; the preview endpoint has no write capability.
+            read-only tools; the endpoint has no write capability.
           </p>
         </section>
       </div>
@@ -161,7 +155,7 @@ export default function DevelopersPage() {
             <h2>Try the bridge</h2>
             <p className="muted small">
               Calls the same JSON-RPC endpoint an agent would use. Responses reflect the current
-              environment and retain per-observation simulation flags.
+              environment and retain per-observation market timestamps.
             </p>
           </div>
           <DevelopersDataBadge />
@@ -176,8 +170,8 @@ export default function DevelopersPage() {
           </h2>
           <p className="muted small">
             The standalone <code>kyrox-mcp</code> package in <code>services/mcp-server</code> runs
-            over STDIO with wallet reads, transaction preparation, simulation, and a deterministic
-            safety policy. It is distributed separately from this web preview.
+            over STDIO with wallet reads, transaction preparation and a deterministic safety policy.
+            It is distributed separately from this web application.
           </p>
           <div className="code-block">
             <div className="output-head">
@@ -214,7 +208,7 @@ kyrox-mcp`}</code>
             </li>
             <li>
               <strong>Indexer and price service</strong> are scaffolded for a deployed venue; they
-              are not running in the preview.
+              are not required for this deployment.
             </li>
           </ul>
           <Link className="text-link" href="/status">
@@ -226,18 +220,8 @@ kyrox-mcp`}</code>
       <div className="callout">
         <InfoIcon size={16} />
         <p>
-          <SparkIcon size={13} /> <DevelopersEnvironmentNote />
+          <DevelopersEnvironmentNote />
         </p>
-      </div>
-
-      <div className="inline-cta">
-        <div>
-          <strong>Building an agent integration?</strong>
-          <span>Start with the read-only tools, then keep execution in the user's wallet.</span>
-        </div>
-        <Link className="button button-primary" href="/markets">
-          Inspect a market <ArrowUpRight size={15} />
-        </Link>
       </div>
     </div>
   );

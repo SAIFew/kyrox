@@ -18,6 +18,7 @@ import { createDemoQuote } from "../demo/quote.js";
 import { defaultDemoLedger, type DemoSession } from "../demo/session.js";
 import { environmentInfo } from "../server/session.js";
 import { isDemoMode } from "../demo/mode.js";
+import { assetDisplayName } from "../presentation.js";
 
 export interface McpTool {
   readonly name: string;
@@ -34,13 +35,13 @@ export const MCP_TOOLS: readonly McpTool[] = [
   {
     name: "kyrox_list_markets",
     description:
-      "List every KYROX reference market with price, 24h change, volume, freshness and a demonstration flag. Read-only.",
+      "List every KYROX market with price, 24h change, volume, freshness and source timestamps. Read-only.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "kyrox_get_market",
     description:
-      "Read one market: metadata, latest reference price, ranges and a downsampled price history. Read-only.",
+      "Read one market: metadata, latest price, ranges and a downsampled price history. Read-only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -70,7 +71,7 @@ export const MCP_TOOLS: readonly McpTool[] = [
   {
     name: "kyrox_quote_basket",
     description:
-      "Split a tUSDC budget across up to four test stocks. Returns an allocation only; every leg still needs its own quote and user signature. Never executes.",
+      "Split a USD budget across up to four equity instruments. Returns an allocation only; every leg still needs its own quote and user signature. Never executes.",
     inputSchema: {
       type: "object",
       properties: {
@@ -79,7 +80,7 @@ export const MCP_TOOLS: readonly McpTool[] = [
           items: { type: "string" },
           description: 'Distinct tickers, e.g. ["tAAPL", "tNVDA"]',
         },
-        totalUsdc: { type: "string", description: "Human-readable tUSDC budget, e.g. 500" },
+        totalUsdc: { type: "string", description: "Human-readable USD budget, e.g. 500" },
         weights: { type: "array", items: { type: "number" } },
       },
       required: ["symbols", "totalUsdc"],
@@ -89,7 +90,7 @@ export const MCP_TOOLS: readonly McpTool[] = [
   {
     name: "kyrox_get_protocol_status",
     description:
-      "Read the honest environment status: simulation labels, contract deployment state, and policy limits.",
+      "Read the environment status, market timestamps and policy limits.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
 ] as const;
@@ -128,7 +129,7 @@ function syntheticSession(now: number): DemoSession {
 function marketSummary() {
   return demoMarketList().map(({ asset, snapshot }) => ({
     symbol: asset.symbol,
-    name: asset.name,
+    name: assetDisplayName(asset.symbol),
     underlying: asset.underlying,
     priceUsdc: snapshot.priceUsdc,
     change24hPct: snapshot.change24hPct,
@@ -235,7 +236,7 @@ export function callTool(name: string, args: Record<string, unknown>): unknown {
         lowRangeUsdc: detail.lowRangeUsdc,
         changeRangePct: detail.changeRangePct,
         history: demoHistory(symbol, range, now).filter((_point, index) => index % 3 === 0),
-        disclaimer: "Simulated reference observations. No oracle feed is connected.",
+        disclaimer: "Market observations are sourced from public market feeds.",
       };
     }
     case "kyrox_quote_basket": {

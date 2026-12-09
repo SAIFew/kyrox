@@ -16,7 +16,7 @@ export async function generateMetadata({
   const displayName = assetDisplayName(asset.symbol);
   return {
     title: `${displayName} · ${asset.underlying}`,
-    description: `${displayName} reference market on the KYROX testnet. Transparent freshness, explicit simulation labels, and policy-constrained quotes.`,
+    description: `${displayName} market on KYROX. Live prices, freshness and policy-constrained quotes.`,
   };
 }
 

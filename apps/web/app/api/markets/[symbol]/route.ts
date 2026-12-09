@@ -1,7 +1,8 @@
 import { fromBaseUnits } from "@kyrox/core";
 import { DrizzleObservationStore } from "@kyrox/price";
 
-import { demoAsset, demoDetail, isChartRange } from "@/lib/demo/market";
+import { demoAsset, isChartRange } from "@/lib/demo/market";
+import { liveDetail } from "@/lib/market-data/live";
 import { isDemoMode } from "@/lib/demo/mode";
 import { appDatabase } from "@/lib/server/database";
 import { environmentInfo } from "@/lib/server/session";
@@ -20,8 +21,11 @@ export async function GET(request: Request, context: { params: Promise<{ symbol:
     const now = Math.floor(Date.now() / 1_000);
 
     if (isDemoMode()) {
-      const detail = demoDetail(symbol, range, now);
-      if (detail === null) return error("Unknown market.", 404, "not_found");
+      if (demoAsset(symbol) === null) return error("Unknown market.", 404, "not_found");
+      const detail = await liveDetail(symbol, range);
+      if (detail === null) {
+        return error("Market data is temporarily unavailable.", 503, "market_unavailable");
+      }
       return json({ environment: environmentInfo(), market: detail });
     }
     if (!rateLimit(`market:${symbol}:${clientIp(request)}`, 60)) {

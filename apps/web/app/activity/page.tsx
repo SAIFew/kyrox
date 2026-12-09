@@ -5,7 +5,7 @@ import { ActivityView } from "../../components/activity-view";
 export const metadata: Metadata = {
   title: "Activity",
   description:
-    "Order and fill history for the KYROX testnet workflow, with status-aware titles and explicit simulated and on-chain labels.",
+    "Order and fill history for the KYROX workflow, with status-aware titles and clear off-chain and on-chain states.",
 };
 
 export default function ActivityPage() {

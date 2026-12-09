@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { AccountProvider } from "../components/account-provider";
@@ -10,9 +11,22 @@ import { appUrl } from "../lib/app-url";
 
 import "./globals.css";
 
-const TITLE = "KYROX — Tokenized equities with proof";
+const sans = Instrument_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+});
+
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  variable: "--font-mono",
+});
+
+const TITLE = "KYROX — Live prices for tokenized equities";
 const DESCRIPTION =
-  "KYROX is a non-custodial tokenized-equities testnet workflow. Transparent reference quotes, source-timestamped prices, deterministic policy, and an agent-ready MCP bridge. Environment-specific simulation labels appear throughout the app.";
+  "KYROX is a non-custodial tokenized-equities workflow on Base. Inspect live prices, source timestamps, quote limits and policy before preparing a wallet transaction.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
@@ -23,7 +37,13 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   applicationName: "KYROX",
   icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    icon: [
+      {
+        url: "/brand/kyrox-logo-gradient-square-1024.png",
+        type: "image/png",
+        sizes: "1024x1024",
+      },
+    ],
   },
   openGraph: {
     type: "website",
@@ -44,18 +64,23 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   colorScheme: "dark",
-  themeColor: "#06070a",
+  themeColor: "#0a0b0a",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} ${mono.variable}`}>
       <body>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
         <FocusStyles />
         <AccountProvider>
           <AnalyticsBeacon />
           <SiteNav />
-          <main className="site-main">{children}</main>
+          <main className="site-main" id="main" tabIndex={-1}>
+            {children}
+          </main>
           <SiteFooter />
         </AccountProvider>
       </body>

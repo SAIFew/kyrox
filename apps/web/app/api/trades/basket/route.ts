@@ -2,8 +2,10 @@ import { MAX_BASKET_LEGS } from "@kyrox/core";
 
 import { isBaseMainnetDeployment } from "@/lib/chain-env";
 import { isDemoMode } from "@/lib/demo/mode";
-import { DemoQuoteError, executeDemoQuote } from "@/lib/demo/quote";
+import { DemoQuoteError, demoQuoteSymbol, executeDemoQuote } from "@/lib/demo/quote";
+import { DEMO_ASSETS } from "@/lib/demo/market";
 import { demoActivity, demoPortfolio, readDemoSession, writeDemoSession } from "@/lib/demo/session";
+import { getLiveSnapshot, liveQuotesFor } from "@/lib/market-data/live";
 import { getSession } from "@/lib/server/session";
 import { prepareUserIntent } from "@/lib/server/quotes";
 import { environment } from "@/lib/server/store-singleton";
@@ -65,19 +67,21 @@ export async function POST(req: Request) {
         let current = demo;
         const fills = [];
         for (const quote of quotes) {
-          const result = executeDemoQuote({ session: current, ...quote });
+          const symbol = demoQuoteSymbol(quote.quoteToken);
+          const snapshot = symbol === null ? undefined : await getLiveSnapshot(symbol);
+          const result = executeDemoQuote({ session: current, ...quote, snapshot });
           current = result.session;
           fills.push(result.fill);
         }
         await writeDemoSession(current);
+        const liveQuotes = await liveQuotesFor(DEMO_ASSETS.map((asset) => asset.symbol));
         return json({
           mode: "demo",
           simulated: true,
           fills,
-          portfolio: demoPortfolio(current),
+          portfolio: demoPortfolio(current, undefined, liveQuotes),
           activity: demoActivity(current),
-          message:
-            "All simulated legs were applied to the local ledger. No transaction was created.",
+          message: "All legs were applied.",
         });
       } catch (err) {
         if (err instanceof DemoQuoteError)

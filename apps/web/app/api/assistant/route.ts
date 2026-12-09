@@ -1,8 +1,8 @@
-import { TESTNET_ASSETS, allocateBasketBudget, fromBaseUnits } from "@kyrox/core";
+import { allocateBasketBudget, fromBaseUnits } from "@kyrox/core";
 import { insertUserEvent } from "@kyrox/db";
 
 import { isDemoMode } from "@/lib/demo/mode";
-import { demoSnapshot } from "@/lib/demo/market";
+import { DEMO_ASSETS } from "@/lib/demo/market";
 import {
   defaultDemoGrowth,
   demoPortfolio,
@@ -10,6 +10,8 @@ import {
   writeDemoSession,
 } from "@/lib/demo/session";
 import { parseAssistantQuestion } from "@/lib/assistant";
+import { assetDisplayName } from "@/lib/presentation";
+import { getLiveSnapshot, liveQuotesFor } from "@/lib/market-data/live";
 import { appDatabase } from "@/lib/server/database";
 import { environment, observationStore } from "@/lib/server/store-singleton";
 import { getSession } from "@/lib/server/session";
@@ -28,7 +30,7 @@ import { feedForAsset } from "@kyrox/price";
 export const dynamic = "force-dynamic";
 
 function symbolName(symbol: string): string {
-  return TESTNET_ASSETS.find((asset) => asset.symbol === symbol)?.name ?? symbol;
+  return assetDisplayName(symbol);
 }
 
 function formatUsdc(value: bigint): string {
@@ -67,7 +69,7 @@ export async function POST(req: Request) {
     if (intent.kind === "trade") {
       response = {
         kind: "quote",
-        answer: `${intent.side === "buy" ? "Buy" : "Sell"} ${formatUsdc(intent.amountUsdc)} tUSDC of ${symbolName(intent.symbol)}. Review the exact quote before signing; KYROX cannot execute it.`,
+        answer: `${intent.side === "buy" ? "Buy" : "Sell"} ${formatUsdc(intent.amountUsdc)} USD of ${symbolName(intent.symbol)}. Review the exact quote before signing; KYROX cannot execute it.`,
         symbol: intent.symbol,
         side: intent.side,
         amountUsdc: intent.amountUsdc.toString(),
@@ -77,10 +79,11 @@ export async function POST(req: Request) {
       if (isDemoMode()) {
         const demo = await readDemoSession();
         if (demo === null) return error("Sign in to ask KYROX.", 401, "auth", correlationId);
-        const portfolio = demoPortfolio(demo);
+        const quotes = await liveQuotesFor(DEMO_ASSETS.map((asset) => asset.symbol));
+        const portfolio = demoPortfolio(demo, undefined, quotes);
         response = {
           kind: "portfolio",
-          answer: `Preview portfolio value is ${portfolio.totalUsdc ?? "unavailable"} tUSDC across ${portfolio.positions.filter((position) => Number(position.amount) > 0).length} test stocks.`,
+          answer: `Portfolio value is ${portfolio.totalUsdc ?? "unavailable"} USD across ${portfolio.positions.filter((position) => Number(position.amount) > 0).length} equity positions.`,
           totalUsdc: portfolio.totalUsdc,
           href: "/portfolio",
         };
@@ -96,7 +99,7 @@ export async function POST(req: Request) {
       const legs = allocateBasketBudget(intent.symbols.slice(0, 3), intent.totalUsdc);
       response = {
         kind: "basket",
-        answer: `Proposed ${legs.length}-leg basket for ${formatUsdc(intent.totalUsdc)} tUSDC: ${legs
+        answer: `Proposed ${legs.length}-leg basket for ${formatUsdc(intent.totalUsdc)} USD: ${legs
           .map((leg) => `${leg.symbol} ${formatUsdc(leg.amountInUsdc)}`)
           .join(", ")}. Each leg still needs its own quote and approval.`,
         legs: legs.map((leg) => ({
@@ -107,10 +110,14 @@ export async function POST(req: Request) {
       };
     } else if (intent.kind === "price") {
       if (isDemoMode()) {
-        const snapshot = demoSnapshot(intent.symbol, Math.floor(Date.now() / 1_000));
+        const snapshot = await getLiveSnapshot(intent.symbol);
+        const sourceUpdatedAt = snapshot.sourceUpdatedAt ?? Math.floor(Date.now() / 1_000);
         response = {
           kind: "price",
-          answer: `${symbolName(intent.symbol)} is ${snapshot.priceUsdc} tUSDC on the simulated reference feed, updated ${Math.max(0, Math.floor(Date.now() / 1_000) - snapshot.sourceUpdatedAt)}s ago.`,
+          answer:
+            snapshot.priceUsdc === null
+              ? `${symbolName(intent.symbol)} has no market price available right now.`
+              : `${symbolName(intent.symbol)} is ${snapshot.priceUsdc} USD, updated ${Math.max(0, Math.floor(Date.now() / 1_000) - sourceUpdatedAt)}s ago.`,
           symbol: intent.symbol,
           priceUsdc: snapshot.priceUsdc,
           href: `/markets/${intent.symbol}`,
@@ -121,8 +128,8 @@ export async function POST(req: Request) {
           kind: "price",
           answer:
             price === null
-              ? `${symbolName(intent.symbol)} has no fresh published reference price right now. Trading is disabled until one arrives.`
-              : `${symbolName(intent.symbol)} reference price is ${price} tUSDC per test share.`,
+              ? `${symbolName(intent.symbol)} has no market price available right now.`
+              : `${symbolName(intent.symbol)} is ${price} USD per share.`,
           symbol: intent.symbol,
           priceUsdc: price,
           href: `/markets/${intent.symbol}`,

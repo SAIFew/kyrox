@@ -149,7 +149,7 @@ async function OverviewTab({ context }: { context: AdminContext }) {
       </div>
       <section className="panel">
         <div className="panel-head">
-          <h2>Top test stocks</h2>
+          <h2>Top instruments</h2>
         </div>
         {overview.topStocks.length === 0 ? (
           <p className="muted">No indexed trades yet.</p>

@@ -27,8 +27,8 @@ export interface QuestDefinition {
 export const QUESTS: readonly QuestDefinition[] = [
   {
     id: "claim_usdc",
-    title: "Claim your test USDC",
-    description: "Claim the 1,000 tUSDC welcome grant.",
+    title: "Claim your USD",
+    description: "Claim the 1,000 USD welcome grant.",
     points: 10,
     repeatable: false,
     maxCompletions: 1,
@@ -36,7 +36,7 @@ export const QUESTS: readonly QuestDefinition[] = [
   {
     id: "first_trade",
     title: "Make your first trade",
-    description: "Complete one buy or sell against the test exchange.",
+    description: "Complete one buy or sell against the reference venue.",
     points: 50,
     repeatable: false,
     maxCompletions: 1,
@@ -52,7 +52,7 @@ export const QUESTS: readonly QuestDefinition[] = [
   {
     id: "portfolio_three",
     title: "Build a portfolio of 3+ stocks",
-    description: "Hold at least three different test stocks at the same time.",
+    description: "Hold at least three different equity reference instruments at the same time.",
     points: 30,
     repeatable: false,
     maxCompletions: 1,

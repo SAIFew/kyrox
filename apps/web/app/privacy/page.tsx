@@ -14,11 +14,10 @@ export default function PrivacyPage() {
     <div className="page-width legal-layout">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Privacy</p>
-          <h1>A short privacy notice.</h1>
+          <h1>Privacy</h1>
           <p className="page-lead">
-            KYROX is a non-custodial testnet preview. We collect as little as possible and never ask
-            for identity documents.
+            KYROX is a non-custodial platform. We collect as little as possible and never ask for
+            identity documents.
           </p>
         </div>
       </header>
@@ -50,15 +49,15 @@ export default function PrivacyPage() {
 
         <h2>How it is used</h2>
         <p>
-          Wallet addresses and optional emails are used only to operate the preview: proving session
+          Wallet addresses and optional emails are used only to operate the platform: proving session
           ownership, serving your portfolio and activity, and preventing abuse. We do not sell
           personal data or use it for advertising.
         </p>
 
         <h2>Storage and retention</h2>
         <p>
-          Demo sessions and their simulated balances live in a signed, HTTP-only browser cookie.
-          Live testnet sessions are short-lived and server-verified. Operational logs are retained
+          Sessions and their balances live in a signed, HTTP-only browser cookie.
+          Wallet sessions are short-lived and server-verified. Operational logs are retained
           only as long as needed to run and secure the service. An operator can delete a wallet's
           account, events, points, referrals, feedback, indexed trades and claims on request; the
           security audit keeps the deletion action without retaining the wallet as its target.
@@ -66,8 +65,8 @@ export default function PrivacyPage() {
 
         <h2>Your choices</h2>
         <p>
-          You can sign out at any time, clear the demo cookie from your browser, or use the demo
-          preview without connecting a wallet. Questions can be raised through the project
+          You can sign out at any time, clear the session cookie from your browser, or use the
+          platform without connecting a wallet. Questions can be raised through the project
           repository or the contact channel listed in the risk terms.
         </p>
       </section>

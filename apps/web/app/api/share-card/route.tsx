@@ -3,12 +3,15 @@ import { referralCodeForAddress } from "@kyrox/core";
 import { findUserByAddress } from "@kyrox/db";
 
 import { isDemoMode } from "@/lib/demo/mode";
+import { DEMO_ASSETS } from "@/lib/demo/market";
 import { demoPortfolio, readDemoSession } from "@/lib/demo/session";
+import { liveQuotesFor } from "@/lib/market-data/live";
 import { appDatabase } from "@/lib/server/database";
 import { getSession, environmentInfo } from "@/lib/server/session";
 import { error } from "@/lib/server/http";
 import { portfolioFor, portfolioPayload } from "@/lib/server/portfolio";
 import { environment } from "@/lib/server/store-singleton";
+import { assetDisplayName } from "@/lib/presentation";
 import type { PortfolioPayload } from "@/lib/market-types";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +32,11 @@ async function loadPortfolio(): Promise<{ portfolio: PortfolioPayload; code: str
   if (isDemoMode()) {
     const demo = await readDemoSession();
     if (demo === null) return null;
-    return { portfolio: demoPortfolio(demo), code: referralCodeForAddress(demo.address) };
+    const quotes = await liveQuotesFor(DEMO_ASSETS.map((asset) => asset.symbol));
+    return {
+      portfolio: demoPortfolio(demo, undefined, quotes),
+      code: referralCodeForAddress(demo.address),
+    };
   }
   const db = appDatabase().db;
   const user = await findUserByAddress(db, session.address);
@@ -46,7 +53,11 @@ export async function GET() {
     const { portfolio, code } = loaded;
     const info = environmentInfo();
     const chainLabel =
-      info.mode === "base-mainnet" ? "Base Mainnet · read-only" : "Base Sepolia testnet";
+      info.mode === "base-mainnet"
+        ? "Base Mainnet · read-only"
+        : info.mode === "demo"
+          ? "Simulation"
+          : `${info.chainName} testnet`;
     const positions = portfolio.positions
       .filter((position) => Number(position.valueUsdc ?? 0) > 0)
       .sort((a, b) => Number(b.valueUsdc ?? 0) - Number(a.valueUsdc ?? 0))
@@ -92,10 +103,10 @@ export async function GET() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <span style={{ fontSize: "20px", color: "#7cf0c1", letterSpacing: "2px" }}>
-            MY TEST PORTFOLIO
+            MY REFERENCE PORTFOLIO
           </span>
           <span style={{ fontSize: "82px", fontWeight: 800, lineHeight: 1.05 }}>
-            {portfolio.totalUsdc ?? "—"} tUSDC
+            {portfolio.totalUsdc ?? "—"} USD
           </span>
           <div style={{ display: "flex", gap: "18px", marginTop: "8px" }}>
             {positions.length === 0 ? (
@@ -114,9 +125,11 @@ export async function GET() {
                     minWidth: "210px",
                   }}
                 >
-                  <span style={{ fontSize: "15px", color: "#8ea0b8" }}>{position.symbol}</span>
+                  <span style={{ fontSize: "15px", color: "#8ea0b8" }}>
+                    {assetDisplayName(position.symbol)}
+                  </span>
                   <span style={{ fontSize: "24px", fontWeight: 700 }}>
-                    {position.valueUsdc ?? "—"} tUSDC
+                    {position.valueUsdc ?? "—"} USD
                   </span>
                 </div>
               ))
@@ -127,7 +140,7 @@ export async function GET() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             <span style={{ fontSize: "17px", color: "#8ea0b8" }}>
-              Test tokens. No real value. Not real shares. Not investment advice.
+              Simulation only. No real shares or funds. Not investment advice.
             </span>
             <span style={{ fontSize: "20px", color: "#7cf0c1" }}>{referral}</span>
           </div>

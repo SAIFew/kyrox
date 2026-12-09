@@ -1,5 +1,7 @@
 import { isDemoMode } from "@/lib/demo/mode";
+import { DEMO_ASSETS } from "@/lib/demo/market";
 import { demoPortfolio, readDemoSession } from "@/lib/demo/session";
+import { liveQuotesFor } from "@/lib/market-data/live";
 import { environment } from "@/lib/server/store-singleton";
 import { portfolioFor, portfolioPayload } from "@/lib/server/portfolio";
 import { environmentInfo, getSession } from "@/lib/server/session";
@@ -15,8 +17,9 @@ export async function GET(req: Request) {
     if (isDemoMode()) {
       const demo = await readDemoSession();
       if (demo === null) return error("Session expired. Start again.", 401, "auth");
+      const quotes = await liveQuotesFor(DEMO_ASSETS.map((asset) => asset.symbol));
       return json({
-        portfolio: demoPortfolio(demo),
+        portfolio: demoPortfolio(demo, undefined, quotes),
         environment: environmentInfo(),
         simulated: true,
       });

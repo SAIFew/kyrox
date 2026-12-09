@@ -2,14 +2,20 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "KYROX — Tokenized equities with proof",
+    name: "KYROX — Live prices for tokenized equities",
     short_name: "KYROX",
     description:
-      "Public preview of the KYROX tokenized-equities workflow: transparent reference prices, deterministic quotes, and non-custodial review.",
+      "Inspect live prices, source timestamps and quote limits before preparing a wallet transaction.",
     start_url: "/",
     display: "standalone",
-    background_color: "#06070a",
-    theme_color: "#06070a",
-    icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
+    background_color: "#0a0b0a",
+    theme_color: "#0a0b0a",
+    icons: [
+      {
+        src: "/brand/kyrox-logo-gradient-square-1024.png",
+        sizes: "1024x1024",
+        type: "image/png",
+      },
+    ],
   };
 }
