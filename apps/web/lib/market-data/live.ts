@@ -93,7 +93,7 @@ async function yahooChart(ticker: string, range: string, interval: string) {
     `?range=${encodeURIComponent(range)}&interval=${encodeURIComponent(interval)}` +
     "&includePrePost=false&events=div%2Csplits";
   const response = await fetch(url, {
-    cache: "no-store",
+    next: { revalidate: 20 },
     headers: {
       Accept: "application/json",
       "User-Agent": "Mozilla/5.0",
@@ -168,16 +168,12 @@ export async function getLiveBundle(symbol: string): Promise<LiveBundle | null> 
     const result = payload?.chart?.result?.[0];
     const points = pointsFrom(result);
     const quote = quoteFrom(symbol, result, points);
-    if (quote === null) {
-      bundleCache.set(symbol, { at: now, value: null });
-      return null;
-    }
+    if (quote === null) return cached?.value ?? null;
     const value: LiveBundle = { quote, dayHistory: points };
     bundleCache.set(symbol, { at: now, value });
     return value;
   } catch {
-    bundleCache.set(symbol, { at: now, value: null });
-    return null;
+    return cached?.value ?? null;
   }
 }
 

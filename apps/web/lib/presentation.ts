@@ -119,6 +119,7 @@ export function contractsLabel(environment: EnvironmentInfo | null | undefined):
     case "local":
       return "local contracts only";
     case "not-deployed":
+      if (environment?.mode === "demo") return "off-chain";
       return environment?.mode === "base-mainnet" ? "not deployed on mainnet" : "not deployed";
     default:
       return "checking";

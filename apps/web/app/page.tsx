@@ -72,7 +72,7 @@ export default function HomePage() {
           <div>
             <h2 id="agent-title">A read-only bridge for agents.</h2>
             <p>
-              The MCP endpoint exposes markets, history and quote previews. It has no signing,
+              The MCP endpoint exposes markets, history and quote estimates. It has no signing,
               transfer or arbitrary-calldata tool.
             </p>
             <div className="home-actions">

@@ -48,7 +48,7 @@ export default function DevelopersPage() {
           <h1>Developers</h1>
           <p className="page-lead">
             The KYROX MCP bridge speaks JSON-RPC over HTTP. It exposes read-only market data,
-            deterministic quote previews and market status. It cannot sign, send or transfer.
+            deterministic quote estimates and market status. It cannot sign, send or transfer.
           </p>
         </div>
         <DevelopersEnvironmentMeta />
@@ -170,8 +170,8 @@ export default function DevelopersPage() {
           </h2>
           <p className="muted small">
             The standalone <code>kyrox-mcp</code> package in <code>services/mcp-server</code> runs
-            over STDIO with wallet reads, transaction preparation, simulation, and a deterministic
-            safety policy. It is distributed separately from this web preview.
+            over STDIO with wallet reads, transaction preparation and a deterministic safety policy.
+            It is distributed separately from this web application.
           </p>
           <div className="code-block">
             <div className="output-head">

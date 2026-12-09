@@ -269,7 +269,7 @@ export function MainnetView() {
               <h2>
                 {vaultStatus.deployed
                   ? "KyroxMainnetVault · Live Reserve & Solvency"
-                  : "KyroxMainnetVault · Not Deployed (Writes Blocked)"}
+                  : "KyroxMainnetVault · Read-only"}
               </h2>
             </div>
             <span className={`sim-badge ${vaultStatus.writesActive ? "live" : ""}`}>

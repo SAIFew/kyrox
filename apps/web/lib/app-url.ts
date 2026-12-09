@@ -10,5 +10,5 @@ export function appUrl(): string {
   const vercel =
     process.env["VERCEL_PROJECT_PRODUCTION_URL"]?.trim() ?? process.env["VERCEL_URL"]?.trim();
   if (vercel !== undefined && vercel.length > 0) return `https://${vercel.replace(/\/+$/, "")}`;
-  return "https://kyrox-preview.vercel.app";
+  return "https://kyrox.io";
 }

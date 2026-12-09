@@ -56,7 +56,7 @@ function unavailableDatabaseProbes(): DatabaseProbes {
     ),
     markets: check(
       "markets",
-      "Reference market data",
+      "Market data",
       "unavailable",
       "Persisted observations could not be read.",
     ),
@@ -106,7 +106,7 @@ async function probeMarkets(
         observations.every(({ observation }) => observation?.feedAddress === ZERO_FEED));
     return check(
       "markets",
-      "Reference market data",
+      "Market data",
       allFresh ? (simulated ? "simulated" : "operational") : "degraded",
       allFresh
         ? simulated
@@ -117,7 +117,7 @@ async function probeMarkets(
   } catch {
     return check(
       "markets",
-      "Reference market data",
+      "Market data",
       "unavailable",
       "Persisted observations could not be read within the bounded probe.",
     );
@@ -318,7 +318,7 @@ export async function GET() {
           ),
           check(
             "markets",
-            "Reference market data",
+            "Market data",
             "simulated",
             "Deterministic simulated reference observations. No mainnet oracle is presented as live.",
           ),
@@ -402,42 +402,31 @@ export async function GET() {
           ),
           check(
             "markets",
-            "Reference market data",
-            "simulated",
-            "Deterministic simulated observations. No oracle is connected.",
+            "Market data",
+            "operational",
+            "Live public market observations with preserved source timestamps.",
+          ),
+          check(
+            "quotes",
+            "Quote engine",
+            "operational",
+            "Deterministic pricing and policy checks are available.",
           ),
           check(
             "database",
-            "Database & session store",
-            "not-configured",
-            "Preview accounts use signed HttpOnly cookies. No PostgreSQL is attached.",
-          ),
-          check(
-            "contracts",
-            "Base Sepolia contracts",
-            "not-deployed",
-            "The KYROX exchange and token suite are not deployed on Base Sepolia.",
+            "Account & session store",
+            "operational",
+            "Signed HttpOnly session cookies.",
           ),
           check(
             "agent",
             "Agent bridge (MCP)",
             "operational",
-            "Read-only preview market, quote, and status tools are advertised.",
-          ),
-          check(
-            "indexer",
-            "Event indexer",
-            "not-running",
-            "No durable event indexer runs in this environment.",
-          ),
-          check(
-            "publication",
-            "Price publication",
-            "not-configured",
-            "Unsigned setPrice preparation is configured for deployment, not active here.",
+            "Read-only market, quote, and status tools are advertised.",
           ),
         ],
-        disclaimer: "The public preview is a simulated venue. No transaction is broadcast.",
+        disclaimer:
+          "Market data is sourced from public market feeds and may be delayed.",
       });
     }
 
