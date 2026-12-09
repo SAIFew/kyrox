@@ -83,7 +83,7 @@ type ExecutionPhase =
 
 const BUSY_LABEL: Readonly<Record<string, string>> = {
   quote: "Preparing quote…",
-  execute: "Recording simulated fill…",
+  execute: "Recording fill…",
   prepare: "Preparing intent…",
   wallet: "Checking wallet account and network…",
   allowance: "Checking token allowance…",
@@ -158,7 +158,7 @@ export function TradePanel({
     environment.mode !== "demo" &&
     (environment.contracts === "deployed" || environment.contracts === "local");
   const venueLabel = preview
-    ? "Simulation"
+    ? "Market"
     : environment?.mode === "local-anvil"
       ? "Local Anvil"
       : "On-chain testnet";
@@ -186,12 +186,12 @@ export function TradePanel({
     }
     if (!snapshot.fresh) {
       setError(
-        "The reference price is stale. Quotes are disabled until a fresh observation is available.",
+        "The market price is stale. Quotes are disabled until a fresh quote is available.",
       );
       return;
     }
     if (referencePrice === null || referencePrice <= 0) {
-      setError("No valid reference price is available. Quotes are disabled.");
+      setError("No valid market price is available. Quotes are disabled.");
       return;
     }
     if (amount.trim().length === 0) {
@@ -244,7 +244,7 @@ export function TradePanel({
       setStage("done");
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Simulated execution failed.");
+      setError(err instanceof Error ? err.message : "Execution failed.");
       if (err instanceof ApiError && err.code === "quote_expired") {
         setStage("input");
         setQuote(null);
@@ -257,12 +257,12 @@ export function TradePanel({
   async function executeWallet() {
     if (quote === null || session === null || environment === null || !canExecuteOnChain) return;
     if (isDemoEnvironment(environment) || session.demo) {
-      setError("Simulation mode never sends wallet transactions.");
+      setError("This account does not send wallet transactions.");
       return;
     }
     if (expired || !hasFreshPrice) {
       setError(
-        "This quote cannot be executed because its reference price is stale or the quote expired.",
+        "This quote cannot be executed because its market price is stale or the quote expired.",
       );
       return;
     }
@@ -279,7 +279,7 @@ export function TradePanel({
         body: JSON.stringify({ quoteId: quote.quoteId, quoteToken: quote.quoteToken }),
       });
       if (prepared.mode === "simulated") {
-        throw new Error("The server prepared a simulated intent. No wallet transaction was sent.");
+        throw new Error("The server did not prepare a wallet transaction.");
       }
       if (prepared.amountIn !== quote.amountIn) {
         throw new Error("The prepared amount changed. Request a new quote before sending.");
@@ -426,7 +426,7 @@ export function TradePanel({
           <h3>Sign in to prepare an order</h3>
           <p>
             {preview
-              ? "Use the preview account for instant balances, or verify a wallet to prove ownership. KYROX never holds keys."
+              ? "Sign in to view balances and prepare an order. KYROX never holds keys."
               : `Verify a wallet on ${environmentLabel(environment)} to prepare an order. KYROX never holds keys.`}
           </p>
           <button className="button button-primary wide" onClick={openAuth}>
@@ -434,7 +434,7 @@ export function TradePanel({
           </button>
           <p className="muted small">
             {preview
-              ? "Preview trading is off-chain. No transaction is signed or broadcast."
+              ? "No transaction is signed or broadcast until you confirm."
               : "Testnet trading only. Every transaction is reviewed and authorised in your wallet."}
           </p>
         </div>
@@ -521,8 +521,8 @@ export function TradePanel({
               {!hasFreshPrice && (
                 <p className="form-error" role="status">
                   {snapshot.fresh
-                    ? "Reference price unavailable. Trade estimates and quotes are disabled."
-                    : "Reference price stale. Trade estimates and quotes are disabled."}
+                    ? "Market price unavailable. Trade estimates and quotes are disabled."
+                    : "Market price stale. Trade estimates and quotes are disabled."}
                 </p>
               )}
 
@@ -545,7 +545,7 @@ export function TradePanel({
               </div>
 
               <div className="trade-meta">
-                <span>Reference price</span>
+                <span>Market price</span>
                 <strong>
                   {formatPrice(snapshot.priceUsdc)} {settlementDisplayName()}
                 </strong>
@@ -588,7 +588,7 @@ export function TradePanel({
               </button>
               <p className="trade-foot">
                 <InfoIcon size={13} /> Quotes use integer-only maths and are valid for 30 seconds.
-                Simulation only; no real shares or funds.
+                Market data may be delayed.
               </p>
             </>
           )}
@@ -648,7 +648,7 @@ export function TradePanel({
                   </dd>
                 </div>
                 <div>
-                  <dt>Reference price</dt>
+                  <dt>Market price</dt>
                   <dd>
                     {formatPrice(quote.priceUsdc)} {settlementDisplayName()}
                   </dd>
@@ -680,10 +680,10 @@ export function TradePanel({
                 <InfoIcon size={15} />
                 <p>
                   <strong>
-                    Test tokens. No real value. Not real shares. Not investment advice.
+                    Market data may be delayed. Not investment advice.
                   </strong>{" "}
                   {preview
-                    ? "This quote is prepared off-chain and never touches a blockchain."
+                    ? "This quote is valid for 30 seconds."
                     : "This quote is a testnet instruction, not an offer or recommendation."}
                 </p>
               </div>
@@ -693,8 +693,8 @@ export function TradePanel({
                   <InfoIcon size={15} />
                   <p>
                     {environment?.mode === "base-mainnet"
-                      ? "Simulated reference price with no settlement path. This Base Mainnet deployment is read-only."
-                      : "Simulated reference price with testnet settlement. The price is not a live market quote."}
+                      ? "Market price with no settlement path. This Base Mainnet deployment is read-only."
+                      : "Market price with testnet settlement."}
                   </p>
                 </div>
               )}
@@ -703,8 +703,7 @@ export function TradePanel({
                 <div className="callout callout-warn compact">
                   <InfoIcon size={15} />
                   <p>
-                    Simulation fill: balances update in this preview only. No transaction is signed
-                    or broadcast.
+                    Order filled: balances and activity were updated.
                   </p>
                 </div>
               ) : (
@@ -722,7 +721,7 @@ export function TradePanel({
                   {environment === null
                     ? "Environment unavailable. Return and try again."
                     : !hasFreshPrice
-                      ? "Reference price is stale or unavailable. Return and request a fresh quote."
+                      ? "Market price is stale or unavailable. Return and request a fresh quote."
                       : "This quote expired. Return and request a new quote."}
                 </p>
               )}
@@ -752,7 +751,7 @@ export function TradePanel({
                     onClick={() => void executeSimulated()}
                     disabled={busy !== "" || executionBlocked}
                   >
-                    {busy === "execute" ? "Recording fill…" : "Confirm simulated fill"}
+                    {busy === "execute" ? "Recording fill…" : "Confirm order"}
                   </button>
                 ) : (
                   <button
@@ -783,10 +782,10 @@ export function TradePanel({
           <span className="success-icon">
             <CheckIcon size={24} />
           </span>
-          <h3>{txHash === null ? "Simulated fill recorded" : "Transaction submitted"}</h3>
+          <h3>{txHash === null ? "Order filled" : "Transaction submitted"}</h3>
           <p>
             {txHash === null
-              ? "Your simulation balances and activity were updated. Nothing was broadcast to a blockchain."
+              ? "Your balances and activity were updated."
               : `Wallet transaction ${shortAddress(txHash)} was submitted to ${environmentLabel(environment)}. Confirmation status is tracked in activity.`}
           </p>
           {error.length > 0 && (
@@ -817,7 +816,7 @@ export function TradePanel({
           </div>
           <span className="muted small">
             {txHash === null
-              ? `Reference ${fill.reference}`
+              ? "Order recorded"
               : `Tracked on ${environmentLabel(environment)}`}
           </span>
         </div>

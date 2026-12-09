@@ -8,8 +8,8 @@ import { ArrowRight, ArrowUpRight, CodeIcon } from "../components/icons";
 const FLOW = [
   {
     step: "01",
-    title: "Read the reference",
-    body: "Each instrument shows its published price, source age and simulation state.",
+    title: "Read the market",
+    body: "Each instrument shows its market price, source age and trading status.",
   },
   {
     step: "02",
@@ -24,7 +24,7 @@ const FLOW = [
   {
     step: "04",
     title: "Sign in your wallet",
-    body: "Your wallet is the only signer. The environment determines whether settlement is simulated or on-chain.",
+    body: "Your wallet is the only signer. Settlement details are reviewed before you sign.",
   },
 ] as const;
 
@@ -35,9 +35,9 @@ export default function HomePage() {
       <div className="page-width page-stack">
         <header className="home-intro">
           <div>
-            <h1>Reference prices for tokenized equities.</h1>
+            <h1>Live prices for tokenized equities.</h1>
             <p>
-              Inspect reference prices, source timestamps and quote limits before preparing a wallet
+              Inspect live prices, source timestamps and quote limits before preparing a wallet
               transaction.
             </p>
             <div className="home-actions">
@@ -124,7 +124,7 @@ export default function HomePage() {
             </Link>
           </div>
           <p className="muted small home-disclaimer">
-            Test tokens. No real value. Not real shares. Not investment advice.
+            Market data may be delayed. Not investment advice.
           </p>
         </section>
       </div>

@@ -137,7 +137,7 @@ export function BasketBuilder() {
         </span>
         <h2>Sign in to build a basket</h2>
         <p>
-          A basket combines up to four equity reference legs. Each leg is still constrained by the
+          A basket combines up to four equity legs. Each leg is still constrained by the
           same per-trade and daily limits.
         </p>
         <div className="empty-actions">
@@ -186,7 +186,7 @@ export function BasketBuilder() {
                   Up to four buys. Quotes are independent and expire in 30 seconds.
                 </p>
               </div>
-              <span className="sim-badge">Simulation</span>
+              <span className="sim-badge">Market</span>
             </div>
 
             {legs.map((leg, index) => (
@@ -307,7 +307,7 @@ export function BasketBuilder() {
                   {busy === "execute"
                     ? "Executing…"
                     : basket.mode === "demo"
-                      ? "Execute in preview"
+                      ? "Execute order"
                       : "Prepare and sign each leg"}
                 </button>
               </div>
@@ -320,7 +320,7 @@ export function BasketBuilder() {
           <section className="panel">
             <h2>Basket rules</h2>
             <ul className="check-list">
-              <li>Each leg is quoted independently against its reference price.</li>
+              <li>Each leg is quoted independently against its market price.</li>
               <li>Quotes expire after 30 seconds and are recomputed at preparation.</li>
               <li>The same per-order and daily notional limits apply to every leg.</li>
               <li>A stale price blocks the leg instead of estimating an output.</li>

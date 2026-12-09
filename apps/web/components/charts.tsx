@@ -421,7 +421,7 @@ export function PriceChart({
         role="img"
         aria-label={
           active === null
-            ? `Reference price chart. ${pointCount} observations. Range change ${
+            ? `Price chart. ${pointCount} observations. Range change ${
                 rangeChange === null ? "unavailable" : `${rangeChange.toFixed(2)} percent`
               }. Use arrow keys to inspect values.`
             : `${formatPrice(active.point.p)} at ${labelFor(active.point.t, "date")} ${labelFor(active.point.t, "time")} UTC.`

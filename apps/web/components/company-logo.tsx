@@ -32,7 +32,7 @@ export interface CompanyLogoProps {
 }
 
 /**
- * Central company-mark renderer for equity reference instruments.
+ * Central company-mark renderer for equity instruments.
  *
  * The mark is decorative by default because instrument names sit next to it.
  * Unknown or failed assets fall back to the existing neutral monogram.

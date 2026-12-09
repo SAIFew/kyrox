@@ -2,6 +2,7 @@ import type { QuotePayload } from "@/lib/market-types";
 import { isDemoMode } from "@/lib/demo/mode";
 import { DemoQuoteError, createDemoQuote } from "@/lib/demo/quote";
 import { readDemoSession } from "@/lib/demo/session";
+import { getLiveSnapshot } from "@/lib/market-data/live";
 import { getSession } from "@/lib/server/session";
 import {
   clientIp,
@@ -45,6 +46,7 @@ export async function POST(req: Request) {
         return error("Session expired. Start again.", 401, "auth", correlationId);
       }
       try {
+        const snapshot = await getLiveSnapshot(input.symbol);
         const quote = withCompleteTtl(
           createDemoQuote({
             session: demo,
@@ -52,6 +54,7 @@ export async function POST(req: Request) {
             side: input.side,
             amountIn: BigInt(input.amountIn),
             slippageBps: input.slippageBps,
+            snapshot,
           }),
           Math.floor(Date.now() / 1_000),
         );

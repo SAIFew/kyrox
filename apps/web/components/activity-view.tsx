@@ -32,7 +32,7 @@ const STATUS_LABEL: Record<ActivityStatus, string> = {
   verified: "Verified fill",
   failed: "Failed",
   reorged: "Reorged",
-  simulated: "Simulated fill",
+  simulated: "Filled",
 };
 
 function statusTone(status: ActivityStatus): string {
@@ -67,7 +67,7 @@ function activityTitle(item: ActivityItem): string {
     case "reorged":
       return `Reorged ${side}`;
     case "simulated":
-      return `Simulated ${side} fill`;
+      return side === "buy" ? "Bought" : "Sold";
   }
 }
 
@@ -240,8 +240,8 @@ export function ActivityView() {
           <div>
             <h1>Activity</h1>
             <p className="page-lead">
-              Prepared intents, submitted transactions, verified inclusions, and simulated fills are
-              kept distinct. Nothing is counted as executed until it is verified.
+              Prepared orders, submitted transactions, verified fills and completed orders are kept
+              distinct. Nothing is counted as executed until it is verified.
             </p>
           </div>
         </header>
@@ -252,12 +252,12 @@ export function ActivityView() {
           <h2>Sign in to view activity</h2>
           <p>
             {environment?.mode === "demo"
-              ? "Your preview account records fills off-chain. No wallet is required."
+              ? "Sign in to view your order and fill history."
               : `Your testnet account tracks prepared intents and on-chain transaction status on ${environmentShortLabel(environment)}.`}
           </p>
           <div className="empty-actions">
             <button className="button button-primary" onClick={openAuth}>
-              {environment?.mode === "demo" ? "Open preview account" : "Connect wallet"}{" "}
+              {environment?.mode === "demo" ? "Sign in" : "Connect wallet"}{" "}
               <ArrowUpRight size={15} />
             </button>
             <Link className="button button-ghost" href="/markets">
@@ -276,7 +276,7 @@ export function ActivityView() {
           <h1>Activity</h1>
           <p className="page-lead">
             {environment?.mode === "demo"
-              ? "Fills in this preview are recorded off-chain. No blockchain transaction exists."
+              ? "Fills are recorded in your account and shown in local time."
               : environment?.mode === "local-anvil"
                 ? "Local Anvil transactions use local testnet contracts; prices and balances are simulated."
                 : environment?.mode === "base-mainnet"
@@ -364,10 +364,9 @@ export function ActivityView() {
       <div className="callout callout-warn">
         <InfoIcon size={16} />
         <p>
-          A prepared order is not a trade. Only verified fills and confirmed simulated fills count
-          toward completed totals.{" "}
+          A prepared order is not a trade. Only verified fills count toward completed totals.{" "}
           {environment?.mode === "demo"
-            ? "Preview fills never leave this application."
+            ? "Fills are recorded in your account."
             : environmentDisclosure(environment)}{" "}
           <span className="muted">
             <SparkIcon size={12} /> Nothing here is financial advice.

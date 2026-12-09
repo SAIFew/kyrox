@@ -61,7 +61,6 @@ export function SiteNav() {
   }, [open, moreOpen]);
 
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const simulated = environment?.simulated ?? false;
   const secondaryActive = SECONDARY.some((link) => active(link.href));
   const unavailable = environmentStatus === "error" && environment === null;
   const environmentLabel = unavailable
@@ -121,25 +120,19 @@ export function SiteNav() {
                   ? "is-unavailable"
                   : environment === null
                     ? "is-checking"
-                    : simulated
-                      ? "is-simulated"
-                      : "is-live"
+                    : "is-live"
               }`}
               title={
                 unavailable
                   ? "Environment status is unavailable"
                   : environment === null
                     ? "Checking the environment"
-                    : simulated
-                      ? "Simulation environment — prices and balances are not live"
-                      : "Environment status"
+                    : "Live market data"
               }
               aria-label={
                 unavailable
                   ? "Environment status is unavailable"
-                  : simulated
-                    ? "Simulation environment"
-                    : environmentLabel
+                  : environmentLabel
               }
             >
               <span className={`env-dot ${unavailable ? "is-unavailable" : ""}`} />

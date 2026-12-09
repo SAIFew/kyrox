@@ -159,7 +159,7 @@ export function MarketsExplorer() {
           <thead>
             <tr>
               <th>Market</th>
-              <th className="align-right">Reference price</th>
+              <th className="align-right">Price</th>
               <th className="align-right">24h</th>
               <th className="hide-sm">24h trend</th>
               <th className="hide-sm align-right">24h volume</th>
@@ -248,7 +248,7 @@ export function MarketsExplorer() {
       </div>
 
       <div className="explorer-foot">
-        <span className={`env-chip ${data?.environment.simulated ? "is-simulated" : "is-live"}`}>
+        <span className="env-chip is-live">
           <span className="env-dot" />
           {environmentShortLabel(data?.environment)}
         </span>
@@ -332,7 +332,7 @@ export function HomeMarketWorkspace() {
           <div className="workspace-instruments-foot">
             <span className={`freshness ${selected?.snapshot.fresh ? "is-fresh" : "is-stale"}`}>
               <span className="dot" />
-              {selected?.snapshot.fresh ? "reference fresh" : "reference stale"}
+              {selected?.snapshot.fresh ? "market data fresh" : "market data stale"}
             </span>
             <span>{data === null ? "loading" : `updated ${timeAgo(data.asOf)}`}</span>
           </div>
@@ -342,7 +342,7 @@ export function HomeMarketWorkspace() {
           {error.length > 0 ? (
             <div className="workspace-error">
               <strong>Market data is unavailable.</strong>
-              <p>Open the markets page to retry the reference feed.</p>
+              <p>Open the markets page to retry the market feed.</p>
               <Link className="text-link" href="/markets">
                 Open markets
               </Link>
@@ -377,7 +377,7 @@ export function HomeMarketWorkspace() {
                 </div>
               </div>
               <div className="workspace-price">
-                <span className="workspace-price-label">Reference price</span>
+                <span className="workspace-price-label">Market price</span>
                 <strong>{formatPrice(selected.snapshot.priceUsdc)}</strong>
                 <span>{settlementDisplayName()}</span>
                 <span className={`change-pill ${tone}`}>
@@ -386,7 +386,7 @@ export function HomeMarketWorkspace() {
                 </span>
               </div>
               <div className="workspace-chart-head">
-                <span>24-hour reference history</span>
+                <span>24-hour price history</span>
                 <span className="workspace-chart-hint">Hover or focus the chart to inspect</span>
               </div>
               <div className="workspace-chart">
@@ -399,7 +399,7 @@ export function HomeMarketWorkspace() {
                   fluid
                   startTime={rangeStart}
                   endTime={rangeEnd}
-                  label="24-hour reference price history"
+                  label="24-hour price history"
                 />
               </div>
               <div className="workspace-meta">
@@ -452,8 +452,8 @@ export function HomeMarketWorkspace() {
             )}
           </div>
           <p>
-            A quote is prepared from the published reference price, checked against policy and
-            expires after 30 seconds. KYROX never signs for you.
+            A quote is prepared from the live market price, checked against policy and expires after
+            30 seconds. KYROX never signs for you.
           </p>
           <div className="workspace-quote-state">
             <div className="workspace-quote-row">
@@ -492,8 +492,7 @@ export function HomeMarketWorkspace() {
               </Link>
             )}
             <small>
-              Quotes use reference prices. Simulation only; no real shares or funds. Not investment
-              advice.
+              Quotes use live market prices. Market data may be delayed. Not investment advice.
             </small>
           </div>
         </aside>

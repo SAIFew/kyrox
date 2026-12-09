@@ -23,7 +23,7 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     underlying: "AAPL",
     sector: "Technology",
     description:
-      "Apple equity reference instrument on KYROX, tracking a deterministic reference curve for the underlying equity.",
+      "Apple equity instrument on KYROX with live market pricing and transparent source timestamps.",
     decimals: 18,
     accent: "#b8c4cf",
   },
@@ -33,7 +33,7 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     underlying: "NVDA",
     sector: "Semiconductors",
     description:
-      "NVIDIA equity reference instrument with a higher-volatility semiconductor profile.",
+      "NVIDIA equity instrument with a higher-volatility semiconductor profile.",
     decimals: 18,
     accent: "#a5e6bd",
   },
@@ -43,7 +43,7 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     underlying: "MSFT",
     sector: "Technology",
     description:
-      "Microsoft equity reference instrument tracking the technology sector reference curve.",
+      "Microsoft equity instrument in the technology sector.",
     decimals: 18,
     accent: "#9db6d8",
   },
@@ -53,7 +53,7 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     underlying: "GOOGL",
     sector: "Communication services",
     description:
-      "Alphabet equity reference instrument tracking the communication services reference curve.",
+      "Alphabet equity instrument in communication services.",
     decimals: 18,
     accent: "#d9c294",
   },
@@ -63,7 +63,7 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     underlying: "AMZN",
     sector: "Consumer discretionary",
     description:
-      "Amazon equity reference instrument tracking the consumer discretionary reference curve.",
+      "Amazon equity instrument in consumer discretionary.",
     decimals: 18,
     accent: "#d8a984",
   },
@@ -72,7 +72,7 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     name: "Test Tesla",
     underlying: "TSLA",
     sector: "Automotive",
-    description: "Tesla equity reference instrument with a higher-volatility automotive profile.",
+    description: "Tesla equity instrument with a higher-volatility automotive profile.",
     decimals: 18,
     accent: "#d99e94",
   },
@@ -82,7 +82,7 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     underlying: "META",
     sector: "Communication services",
     description:
-      "Meta equity reference instrument tracking the communication services reference curve.",
+      "Meta equity instrument in communication services.",
     decimals: 18,
     accent: "#b1a8c9",
   },

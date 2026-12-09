@@ -22,9 +22,9 @@ export function ShareCardActions() {
       const payload = (await response.json()) as { referralUrl?: string; error?: string };
       if (!response.ok) throw new Error(payload.error ?? "Could not load your referral link.");
       const url = payload.referralUrl ?? window.location.origin;
-      const title = "My KYROX reference portfolio";
+      const title = "My KYROX portfolio";
       if (navigator.share !== undefined) {
-        await navigator.share({ title, text: "Reference values in simulation.", url });
+        await navigator.share({ title, text: "Live market values.", url });
       } else {
         await navigator.clipboard.writeText(url);
         setNotice("Referral link copied.");

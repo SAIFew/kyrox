@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  contractsLabel,
   environmentDisclosure,
   environmentShortLabel,
   priceSourceLabel,
@@ -15,22 +14,16 @@ export function HomeEnvironmentFacts() {
   return (
     <div className="home-status">
       <div>
-        <span>Network</span>
-        <strong>
-          {environment === null
-            ? unavailable
-              ? "Unavailable"
-              : "Checking…"
-            : `${environment.chainName} · ${environment.chainId}`}
-        </strong>
+        <span>Market data</span>
+        <strong>{environment === null ? (unavailable ? "Unavailable" : "Checking…") : "Live"}</strong>
       </div>
       <div>
-        <span>Contracts</span>
-        <strong>{unavailable ? "Unavailable" : contractsLabel(environment)}</strong>
+        <span>Feed</span>
+        <strong>{unavailable ? "Unavailable" : "Public market feed"}</strong>
       </div>
       <div>
-        <span>Price feed</span>
-        <strong>{unavailable ? "Unavailable" : priceSourceLabel(environment)}</strong>
+        <span>Quote engine</span>
+        <strong>Deterministic</strong>
       </div>
       <div>
         <span>Agent bridge</span>
@@ -54,14 +47,10 @@ export function MarketsEnvironmentMeta() {
   return (
     <div className="page-head-meta" role="status" aria-live="polite">
       <span className="sim-badge">
-        {unavailable ? "environment unavailable" : "Reference venue"}
+        {unavailable ? "Market data unavailable" : "Live market data"}
       </span>
       <span className="muted small">
-        {environment === null
-          ? unavailable
-            ? "Status API did not respond"
-            : "Checking network…"
-          : `${environment.chainName} · chain ${environment.chainId}`}
+        {unavailable ? "Status API did not respond" : "US equities · delayed quotes"}
       </span>
     </div>
   );
@@ -87,8 +76,8 @@ export function DevelopersEnvironmentNote() {
   const { environment } = useAccount();
   return (
     <span role="status" aria-live="polite">
-      {environmentDisclosure(environment)} Tool responses retain per-observation simulation flags;
-      the bridge itself never signs or sends.
+      {environmentDisclosure(environment)} Tool responses retain market-data timestamps; the bridge
+      itself never signs or sends.
     </span>
   );
 }

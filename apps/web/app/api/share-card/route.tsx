@@ -3,7 +3,9 @@ import { referralCodeForAddress } from "@kyrox/core";
 import { findUserByAddress } from "@kyrox/db";
 
 import { isDemoMode } from "@/lib/demo/mode";
+import { DEMO_ASSETS } from "@/lib/demo/market";
 import { demoPortfolio, readDemoSession } from "@/lib/demo/session";
+import { liveQuotesFor } from "@/lib/market-data/live";
 import { appDatabase } from "@/lib/server/database";
 import { getSession, environmentInfo } from "@/lib/server/session";
 import { error } from "@/lib/server/http";
@@ -30,7 +32,11 @@ async function loadPortfolio(): Promise<{ portfolio: PortfolioPayload; code: str
   if (isDemoMode()) {
     const demo = await readDemoSession();
     if (demo === null) return null;
-    return { portfolio: demoPortfolio(demo), code: referralCodeForAddress(demo.address) };
+    const quotes = await liveQuotesFor(DEMO_ASSETS.map((asset) => asset.symbol));
+    return {
+      portfolio: demoPortfolio(demo, undefined, quotes),
+      code: referralCodeForAddress(demo.address),
+    };
   }
   const db = appDatabase().db;
   const user = await findUserByAddress(db, session.address);

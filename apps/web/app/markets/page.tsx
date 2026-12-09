@@ -8,7 +8,7 @@ import { settlementDisplayName } from "../../lib/presentation";
 export const metadata: Metadata = {
   title: "Markets",
   description:
-    "Explore KYROX reference markets: equity reference instruments with transparent prices, freshness, and policy-constrained quotes.",
+    "Explore KYROX markets: equity instruments with live prices, freshness, and policy-constrained quotes.",
 };
 
 export default function MarketsPage() {
@@ -18,8 +18,8 @@ export default function MarketsPage() {
         <div>
           <h1>Markets</h1>
           <p className="page-lead">
-            Reference prices for tokenized equities. Inspect the price, source age and policy limits
-            before preparing an order.
+            Live prices for tokenized equities. Inspect the price, source age and policy limits before
+            preparing an order.
           </p>
           <MarketHoursBadge />
         </div>
@@ -30,10 +30,10 @@ export default function MarketsPage() {
 
       <section className="venue-facts" aria-label="How this venue works">
         <article className="venue-fact">
-          <h2>Reference venue</h2>
+          <h2>Market venue</h2>
           <p>
-            Buys mint stock tokens against the published reference price; sells burn them back to
-            settlement. There is no AMM, routing or hidden spread.
+            Buys mint stock tokens against the market price; sells burn them back to settlement.
+            There is no AMM, routing or hidden spread.
           </p>
         </article>
         <article className="venue-fact">

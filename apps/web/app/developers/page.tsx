@@ -48,7 +48,7 @@ export default function DevelopersPage() {
           <h1>Developers</h1>
           <p className="page-lead">
             The KYROX MCP bridge speaks JSON-RPC over HTTP. It exposes read-only market data,
-            deterministic quote previews and environment status. It cannot sign, send or transfer.
+            deterministic quote previews and market status. It cannot sign, send or transfer.
           </p>
         </div>
         <DevelopersEnvironmentMeta />
@@ -77,7 +77,7 @@ export default function DevelopersPage() {
             </pre>
           </div>
           <ul className="mini-list">
-            <li>No API key is required for read-only preview tools.</li>
+            <li>No API key is required for read-only tools.</li>
             <li>GET returns server metadata and the tool catalogue.</li>
             <li>POST accepts JSON-RPC 2.0; notifications return 202.</li>
             <li>Responses include both text content and structured content.</li>
@@ -102,7 +102,7 @@ export default function DevelopersPage() {
           </div>
           <p className="muted small">
             Some hosts expect a top-level <code>mcpServers</code> object. No API key is required for
-            read-only tools; the preview endpoint has no write capability.
+            read-only tools; the endpoint has no write capability.
           </p>
         </section>
       </div>
@@ -155,7 +155,7 @@ export default function DevelopersPage() {
             <h2>Try the bridge</h2>
             <p className="muted small">
               Calls the same JSON-RPC endpoint an agent would use. Responses reflect the current
-              environment and retain per-observation simulation flags.
+              environment and retain per-observation market timestamps.
             </p>
           </div>
           <DevelopersDataBadge />
@@ -208,7 +208,7 @@ kyrox-mcp`}</code>
             </li>
             <li>
               <strong>Indexer and price service</strong> are scaffolded for a deployed venue; they
-              are not running in the preview.
+              are not required for this deployment.
             </li>
           </ul>
           <Link className="text-link" href="/status">

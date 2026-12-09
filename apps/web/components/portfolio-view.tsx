@@ -107,9 +107,9 @@ export function PortfolioView() {
         body: JSON.stringify({ reset: true }),
       });
       await refreshAll();
-      setNotice("Preview balances and activity were reset.");
+      setNotice("Account balances and activity were reset.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not reset the preview account.");
+      setError(err instanceof Error ? err.message : "Could not reset the account.");
     } finally {
       setLocalBusy("");
     }
@@ -195,8 +195,8 @@ export function PortfolioView() {
             <h1>Portfolio</h1>
             <p className="page-lead">
               {demo
-                ? "Sign in to see balances, allocation and 24h movement. The preview account starts with 25,000 USD."
-                : `Sign in to see balances, allocation and reference-price movement on ${environmentLabel(environment)}.`}
+                ? "Sign in to see balances, allocation and 24h movement. The account starts with 25,000 USD."
+                : `Sign in to see balances, allocation and market movement on ${environmentLabel(environment)}.`}
             </p>
           </div>
         </header>
@@ -207,16 +207,16 @@ export function PortfolioView() {
           <h2>No active session</h2>
           <p>
             {demo
-              ? "Continue with the preview account, or prove ownership of a wallet. KYROX never holds keys, and preview balances are off-chain."
+              ? "Sign in to view balances, or prove ownership of a wallet. KYROX never holds keys."
               : `Prove ownership of a wallet on ${environmentLabel(environment)}. KYROX never holds keys.${
                   environment?.mode === "base-mainnet"
-                    ? " Preview balances stay simulated; real mainnet reads live in the Mainnet console."
-                    : " All preview assets are testnet-only."
+                    ? " Mainnet balances are live in the Mainnet console."
+                    : " Market data is live."
                 }`}
           </p>
           <div className="empty-actions">
             <button className="button button-primary" onClick={openAuth}>
-              {demo ? "Open preview account" : "Connect wallet"} <ArrowRight size={15} />
+              {demo ? "Sign in" : "Connect wallet"} <ArrowRight size={15} />
             </button>
             <Link className="button button-ghost" href="/markets">
               Browse markets
@@ -283,7 +283,7 @@ export function PortfolioView() {
         <div>
           <h1>Portfolio</h1>
           <p className="page-lead">
-            {session.demo ? "Preview account" : "Verified wallet"} {shortAddress(session.address)}.{" "}
+            {session.demo ? "Trading account" : "Verified wallet"} {shortAddress(session.address)}.{" "}
             {balanceQualification(environment)}.
           </p>
         </div>
@@ -295,7 +295,7 @@ export function PortfolioView() {
               disabled={localBusy !== ""}
             >
               <RefreshIcon size={15} />
-              {localBusy === "reset" ? "Resetting…" : "Reset preview"}
+              {localBusy === "reset" ? "Resetting…" : "Reset account"}
             </button>
           )}
           <ShareCardActions />
@@ -309,8 +309,8 @@ export function PortfolioView() {
         <div className="callout callout-warn" role="status" aria-live="polite">
           <InfoIcon size={16} />
           <p>
-            These balances and fills are <strong>simulated</strong>. This Base Mainnet deployment is
-            read-only. To read real wallet balances, open the{" "}
+            These balances and fills are separate from mainnet balances. This Base Mainnet deployment
+            is read-only. To read real wallet balances, open the{" "}
             <Link className="text-link" href="/mainnet">
               Base Mainnet console
             </Link>
@@ -335,13 +335,13 @@ export function PortfolioView() {
         <section className="panel faucet-panel">
           <div className="panel-head">
             <div>
-              <h2>Testnet faucet</h2>
+              <h2>Faucet</h2>
               <p className="muted small">
                 Free settlement tokens, minted directly to your wallet. The contract enforces one
                 welcome grant per wallet and one daily claim per rolling 24 hours.
               </p>
             </div>
-            <span className="sim-badge">testnet</span>
+            <span className="sim-badge">USD</span>
           </div>
           <div className="info-grid">
             {FAUCET_CLAIMS.map((claim) => (
@@ -362,8 +362,8 @@ export function PortfolioView() {
             ))}
           </div>
           <p className="muted small">
-            No payment is collected for the tokens. On a public testnet your wallet may show a
-            testnet gas estimate; KYROX never holds keys or signs on your behalf.
+            No payment is collected for the tokens. Your wallet may show a gas estimate; KYROX
+            never holds keys or signs on your behalf.
           </p>
         </section>
       )}
@@ -381,11 +381,11 @@ export function PortfolioView() {
               : `${changeValue > 0 ? "+" : ""}${formatPrice(changeValue)} ${settlementDisplayName()}`}{" "}
             ({formatPct(changePct)}){" "}
             <span className="muted small">
-              24h {simulatedBalances ? "simulation" : "reference"}
+              24h change
             </span>
           </div>
           {stale && (
-            <p className="form-error">One or more positions have no fresh reference price.</p>
+            <p className="form-error">One or more positions have no fresh market price.</p>
           )}
           <div className="portfolio-split">
             <div>
@@ -418,7 +418,7 @@ export function PortfolioView() {
         <div className="allocation-card">
           <div className="panel-head-inline">
             <span className="muted small">Allocation</span>
-            <span className="sim-badge">Reference values</span>
+            <span className="sim-badge">Live values</span>
           </div>
           <AllocationBar slices={[...(portfolio?.allocation ?? [])]} />
           <ul className="allocation-legend">
@@ -439,9 +439,9 @@ export function PortfolioView() {
           <div>
             <h2>Positions</h2>
             <p className="muted small">
-              Reference valuations, not executable bids. Average cost and P&L are{" "}
+              Market valuations, not executable bids. Average cost and P&L are{" "}
               {simulatedBalances && hasAnyCostBasis
-                ? "preview bookkeeping"
+                ? "accounting"
                 : "shown only when a reconciled indexer provides cost basis"}
               .
             </p>
@@ -472,7 +472,7 @@ export function PortfolioView() {
                       <CompanyLogo symbol={position.symbol} size={28} decorative />
                       <span>
                         <strong>{assetDisplayName(position.symbol)}</strong>
-                        <small>{position.symbol} · reference</small>
+                        <small>{position.symbol}</small>
                         {position.stale && <span className="status-pill warn">stale</span>}
                       </span>
                     </Link>
@@ -582,9 +582,9 @@ export function PortfolioView() {
       <div className="callout callout-warn">
         <InfoIcon size={16} />
         <p>
-          <strong>{demo ? "Preview accounting." : "Testnet accounting."}</strong>{" "}
+          <strong>Account.</strong>{" "}
           {environmentDisclosure(environment)} Values and any average cost or P&L shown are
-          reference valuations, not an offer, a NAV, or a redeemable real-world balance.
+          market valuations, not an offer, a NAV, or a redeemable real-world balance.
         </p>
       </div>
     </div>

@@ -24,9 +24,9 @@ const mono = IBM_Plex_Mono({
   variable: "--font-mono",
 });
 
-const TITLE = "KYROX — Reference prices for tokenized equities";
+const TITLE = "KYROX — Live prices for tokenized equities";
 const DESCRIPTION =
-  "KYROX is a non-custodial tokenized-equities workflow on Base. Inspect reference prices, source timestamps, quote limits and policy before preparing a wallet transaction. Environment status is visible in the app shell and simulation context appears beside sensitive workflows.";
+  "KYROX is a non-custodial tokenized-equities workflow on Base. Inspect live prices, source timestamps, quote limits and policy before preparing a wallet transaction.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),

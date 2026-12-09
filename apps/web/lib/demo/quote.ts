@@ -12,7 +12,7 @@ import {
   type PriceBounds,
 } from "@kyrox/core";
 
-import type { QuotePayload, TradeSide } from "../market-types.js";
+import type { MarketSnapshot, QuotePayload, TradeSide } from "../market-types.js";
 import { defaultTestnetFreshnessConfig } from "../server/freshness.js";
 import { demoAsset, demoObservation, priceAt } from "./market.js";
 import {
@@ -90,6 +90,31 @@ function assetDefinition(symbol: string): AssetDefinition {
   };
 }
 
+function liveObservation(symbol: string, snapshot: MarketSnapshot, now: number) {
+  const price = Number(snapshot.priceUsdc);
+  if (!Number.isFinite(price) || price <= 0) {
+    throw new DemoQuoteError(
+      "price_unavailable",
+      "A live market price is unavailable. Try again in a moment.",
+      503,
+    );
+  }
+  const sourceUpdatedAt =
+    snapshot.sourceUpdatedAt !== null && snapshot.sourceUpdatedAt <= now
+      ? snapshot.sourceUpdatedAt
+      : now;
+  return {
+    assetSymbol: symbol,
+    priceUsdcPerWholeToken: BigInt(Math.round(price * 1_000_000)),
+    sourceRoundId: BigInt(Math.floor(now / 300)),
+    sourceUpdatedAt,
+    observedAt: now,
+    sourceChainId: 84_532,
+    feedAddress: null,
+    sourceKind: "simulated" as const,
+  };
+}
+
 function quoteFor(
   session: DemoSession,
   symbol: string,
@@ -97,16 +122,20 @@ function quoteFor(
   amountIn: bigint,
   slippageBps: number,
   now: number,
+  snapshot?: MarketSnapshot | undefined,
 ) {
   const asset = assetDefinition(symbol);
+  const freshness = snapshot === undefined
+    ? demoFreshness(symbol)
+    : { ...demoFreshness(symbol), maxSourceAgeSeconds: 604_800 };
   const quote = createQuote(
     { assetSymbol: symbol, side, amountIn, maxSlippageBps: slippageBps },
     asset,
-    demoObservation(symbol, now),
+    snapshot === undefined ? demoObservation(symbol, now) : liveObservation(symbol, snapshot, now),
     {
       nowSeconds: now,
       chainId: BASE_SEPOLIA_CHAIN_ID,
-      freshnessConfig: demoFreshness(symbol),
+      freshnessConfig: freshness,
       session: "open",
       priceBounds: PRICE_BOUNDS,
       quoteTtlSeconds: QUOTE_TTL_SECONDS,
@@ -120,7 +149,7 @@ function quoteFor(
     exchangePaused: false,
     assetEnabled: true,
     session: "open",
-    freshness: demoFreshness(symbol),
+    freshness,
     priceBounds: PRICE_BOUNDS,
   });
 
@@ -129,8 +158,8 @@ function quoteFor(
     throw new DemoQuoteError(
       "insufficient_balance",
       side === "buy"
-        ? "Not enough simulated tUSDC for this order."
-        : `Not enough simulated ${symbol} for this order.`,
+        ? "Not enough USD for this order."
+        : `Not enough ${asset.name} for this order.`,
     );
   }
 
@@ -143,6 +172,7 @@ export function createDemoQuote(input: {
   side: TradeSide;
   amountIn: bigint;
   slippageBps: number;
+  snapshot?: MarketSnapshot | undefined;
   now?: number;
 }): QuotePayload {
   const now = input.now ?? Math.floor(Date.now() / 1000);
@@ -153,6 +183,7 @@ export function createDemoQuote(input: {
     input.amountIn,
     input.slippageBps,
     now,
+    input.snapshot,
   );
   if (!decision.allowed) {
     const first = decision.violations[0];
@@ -209,8 +240,8 @@ export function createDemoQuote(input: {
     sourceUpdatedAt: quote.sourceUpdatedAt,
     expiresAt: quote.expiresAt,
     ttlSeconds: QUOTE_TTL_SECONDS,
-    simulated: true,
-    simulatedPrice: true,
+    simulated: input.snapshot === undefined,
+    simulatedPrice: input.snapshot === undefined,
     limits: {
       minUsdc: fromBaseUnits(TESTNET_TRADE_POLICY.minTradeUsdc, 6),
       maxUsdc: fromBaseUnits(TESTNET_TRADE_POLICY.maxTradeUsdc, 6),
@@ -220,10 +251,16 @@ export function createDemoQuote(input: {
   };
 }
 
+export function demoQuoteSymbol(quoteToken: string): string | null {
+  const stored = unseal<{ s?: unknown }>(quoteToken);
+  return typeof stored?.s === "string" ? stored.s : null;
+}
+
 export function executeDemoQuote(input: {
   session: DemoSession;
   quoteId: string;
   quoteToken: string;
+  snapshot?: MarketSnapshot | undefined;
   now?: number;
 }): { session: DemoSession; fill: DemoFill } {
   const now = input.now ?? Math.floor(Date.now() / 1_000);
@@ -273,18 +310,30 @@ export function executeDemoQuote(input: {
     throw new DemoQuoteError("invalid_quote", "Quote amounts are invalid.");
   }
 
-  const currentPrice = priceAt(stored.s, now);
+  const livePrice = input.snapshot === undefined ? null : Number(input.snapshot.priceUsdc);
+  const currentPrice =
+    livePrice !== null && Number.isFinite(livePrice) && livePrice > 0
+      ? BigInt(Math.round(livePrice * 1_000_000))
+      : priceAt(stored.s, now);
   const movePct = Number(currentPrice - expectedPrice) / Number(expectedPrice);
   if (Math.abs(movePct) > 0.01) {
     throw new DemoQuoteError(
       "price_moved",
-      "The simulated reference price moved more than 1%. Request a new quote.",
+      "The market price moved more than 1%. Request a new quote.",
     );
   }
 
-  const { quote, decision } = quoteFor(input.session, stored.s, stored.side, amountIn, 0, now);
+  const { quote, decision } = quoteFor(
+    input.session,
+    stored.s,
+    stored.side,
+    amountIn,
+    0,
+    now,
+    input.snapshot,
+  );
   if (!decision.allowed) {
-    throw new DemoQuoteError("policy_rejected", "Trade policy rejected the simulated order.");
+    throw new DemoQuoteError("policy_rejected", "Trade policy rejected the order.");
   }
   const currentOut = quote.amountOut;
   if (currentOut < minOut) {

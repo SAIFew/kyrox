@@ -26,14 +26,14 @@ export interface MarketAsset {
 
 export interface MarketSnapshot {
   readonly symbol: string;
-  readonly priceUsdc: string;
-  readonly change24hPct: number;
-  readonly high24hUsdc: string;
-  readonly low24hUsdc: string;
-  /** Simulated 24h notional in USDC. */
-  readonly volume24hUsdc: string;
-  readonly sourceUpdatedAt: number;
-  readonly observedAt: number;
+  readonly priceUsdc: string | null;
+  readonly change24hPct: number | null;
+  readonly high24hUsdc: string | null;
+  readonly low24hUsdc: string | null;
+  /** 24h notional in USDC, when the upstream feed supplies volume. */
+  readonly volume24hUsdc: string | null;
+  readonly sourceUpdatedAt: number | null;
+  readonly observedAt: number | null;
   readonly fresh: boolean;
   readonly simulated: boolean;
 }
@@ -49,9 +49,9 @@ export interface MarketDetail extends MarketSnapshot {
   readonly asset: MarketAsset;
   readonly history: readonly ChartPoint[];
   readonly range: ChartRange;
-  readonly highRangeUsdc: string;
-  readonly lowRangeUsdc: string;
-  readonly changeRangePct: number;
+  readonly highRangeUsdc: string | null;
+  readonly lowRangeUsdc: string | null;
+  readonly changeRangePct: number | null;
 }
 
 export interface AllocationSlice {

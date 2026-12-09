@@ -8,6 +8,7 @@ import {
 import { isDemoMode } from "@/lib/demo/mode";
 import { DemoQuoteError, createDemoQuote } from "@/lib/demo/quote";
 import { dailySpentUsdc, readDemoSession } from "@/lib/demo/session";
+import { getLiveSnapshot } from "@/lib/market-data/live";
 import { appDatabase } from "@/lib/server/database";
 import { getSession } from "@/lib/server/session";
 import { readPolicyForQuote } from "@/lib/server/policy-store";
@@ -79,22 +80,30 @@ export async function POST(req: Request) {
           correlationId,
         );
       }
-      const quotes = legs.map((leg) =>
-        createDemoQuote({
+      const snapshots = await Promise.all(
+        legs.map(async (leg) => ({
+          symbol: leg.symbol,
+          snapshot: await getLiveSnapshot(leg.symbol),
+        })),
+      );
+      const quotes = legs.map((leg) => {
+        const snapshot = snapshots.find((entry) => entry.symbol === leg.symbol)?.snapshot;
+        return createDemoQuote({
           session: demo,
           symbol: leg.symbol,
           side: "buy",
           amountIn: BigInt(leg.amountUsdc),
           slippageBps: 50,
-        }),
-      );
+          snapshot,
+        });
+      });
       return json({
         mode: "demo",
         simulated: true,
         quotes,
         totalUsdc: summary.totalUsdc.toString(),
-        disclaimer: "Test tokens. No real value. Not real shares. Not investment advice.",
-        executionNote: "Preview execution applies all legs atomically to the local ledger.",
+        disclaimer: "Market data may be delayed. Not investment advice.",
+        executionNote: "Execution applies all legs atomically to your account.",
       });
     }
 
@@ -136,7 +145,7 @@ export async function POST(req: Request) {
       simulated: false,
       quotes,
       totalUsdc: summary.totalUsdc.toString(),
-      disclaimer: "Test tokens. No real value. Not real shares. Not investment advice.",
+      disclaimer: "Market data may be delayed. Not investment advice.",
       executionNote:
         "Each leg is an independent signed intent. Without a smart-account batch, the wallet may ask for each signature separately.",
     });

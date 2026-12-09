@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-const DISCLAIMER = "Test tokens. No real value. Not real shares. Not investment advice.";
+const DISCLAIMER = "Market data may be delayed. Not investment advice.";
 
 function read(relativePath: string): string {
   return readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), "utf8").replace(
@@ -12,7 +12,7 @@ function read(relativePath: string): string {
   );
 }
 
-describe("explicit test-token disclosures", () => {
+describe("explicit market-data disclosures", () => {
   it("puts the full disclaimer on the landing page and sign-in", () => {
     expect(read("../app/page.tsx")).toContain(DISCLAIMER);
     expect(read("../components/account-provider.tsx")).toContain(DISCLAIMER);
@@ -25,7 +25,7 @@ describe("explicit test-token disclosures", () => {
       "<dt>Stock</dt>",
       "<dt>Amount</dt>",
       "<dt>Shares</dt>",
-      "<dt>Reference price</dt>",
+      "<dt>Market price</dt>",
       "<dt>Price age</dt>",
       "<dt>Order limits</dt>",
       "<dt>Daily limit remaining</dt>",

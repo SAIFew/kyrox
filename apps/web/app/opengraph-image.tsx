@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { KYROX_LOGO_DATA_URI } from "../lib/kyrox-logo-data";
 
-export const alt = "KYROX — Reference prices for tokenized equities";
+export const alt = "KYROX — Live prices for tokenized equities";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -39,7 +39,7 @@ export default function OpengraphImage() {
             maxWidth: 880,
           }}
         >
-          Reference prices for tokenized equities.
+          Live prices for tokenized equities.
         </div>
         <div style={{ color: "#a6ada1", fontSize: 24, lineHeight: 1.45, maxWidth: 780 }}>
           Inspect the price, source timestamp and quote limits before preparing a wallet
@@ -57,7 +57,7 @@ export default function OpengraphImage() {
           paddingTop: 20,
         }}
       >
-        <span>Simulation · reference venue</span>
+        <span>Live market data · US equities</span>
         <span>Read-only agent bridge</span>
         <span>Non-custodial signing</span>
       </div>

@@ -140,8 +140,8 @@ export function MarketDetailView({ symbol }: { symbol: string }) {
       {!available && (
         <div className="callout callout-warn" role="status">
           {market.fresh
-            ? "Reference price unavailable. Trade estimates and quotes are disabled."
-            : "Reference price stale. Trade estimates and quotes are disabled until a fresh observation arrives."}
+            ? "Market price unavailable. Trade estimates and quotes are disabled."
+            : "Market price stale. Trade estimates and quotes are disabled until a fresh quote arrives."}
         </div>
       )}
 
@@ -151,7 +151,7 @@ export function MarketDetailView({ symbol }: { symbol: string }) {
             <div className="chart-head">
               <div className="chart-heading">
                 <h2 className="chart-eyebrow">
-                  Reference price · {rangeLabel(range)}
+                  Market price · {rangeLabel(range)}
                   <span className="mono"> · UTC</span>
                 </h2>
                 <div className="chart-readout">
@@ -293,13 +293,12 @@ export function MarketDetailView({ symbol }: { symbol: string }) {
             <h3>Settlement rules</h3>
             <ul>
               {environment?.mode === "demo" ? (
-                <li>Preview fills update off-chain balances at the reference price.</li>
+                <li>Fills update account balances at the market price.</li>
               ) : (
-                <li>Buys mint the stock token at the reference price.</li>
+                <li>Buys mint the stock token at the market price.</li>
               )}
               {environment?.mode !== "demo" && <li>Sells burn it back for settlement.</li>}
               <li>Policy checks run again at execution.</li>
-              {environment?.mode === "demo" && <li>Preview fills never touch a blockchain.</li>}
               {environment?.mode === "local-anvil" && (
                 <li>Transactions stay on the local Anvil testnet.</li>
               )}
@@ -325,14 +324,14 @@ export function MarketDetailView({ symbol }: { symbol: string }) {
                 </p>
               </div>
               <div className="pill-row">
-                <span className="pill">Fixed reference</span>
+                <span className="pill">Market price</span>
                 <span className="pill">No AMM</span>
                 <span className="pill">Allowlisted</span>
               </div>
             </div>
             <p>{asset.description}</p>
             <p className="reference-disclaimer">
-              Equity reference instrument for {asset.underlying}. Not a share certificate; no voting
+              Tokenized equity instrument for {asset.underlying}. Not a share certificate; no voting
               rights or real-world redemption.
             </p>
           </section>
@@ -345,7 +344,7 @@ export function MarketDetailView({ symbol }: { symbol: string }) {
               <div>
                 <dt>Source kind</dt>
                 <dd>
-                  {market.simulated ? "Reference feed · simulated" : priceSourceLabel(environment)}
+                  {priceSourceLabel(environment)}
                 </dd>
               </div>
               <div>
@@ -362,7 +361,7 @@ export function MarketDetailView({ symbol }: { symbol: string }) {
                 <dt>Chain</dt>
                 <dd>
                   {environment?.mode === "demo"
-                    ? "Off-chain simulation · no settlement chain"
+                    ? "Off-chain settlement"
                     : environment === null
                       ? "Checking…"
                       : `${environment.chainName} · ${environment.chainId}`}
@@ -398,7 +397,7 @@ export function MarketDetailView({ symbol }: { symbol: string }) {
             <h2>Environment</h2>
             <p>
               {environment?.mode === "demo"
-                ? "Simulation. Prices and balances are simulated; fills stay off-chain. No contracts are deployed."
+                ? "Market data is sourced from public exchanges and may be delayed."
                 : environmentDisclosure(environment)}
             </p>
           </section>

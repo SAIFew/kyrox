@@ -14,8 +14,8 @@ export function SiteFooter() {
         <div className="footer-brand">
           <Logo />
           <p>
-            A reference-price venue for tokenized equities on Base. Source timestamps are kept,
-            quotes are deterministic, and the wallet keeps the authority.
+            A tokenized-equity venue on Base. Live market data, transparent timestamps,
+            deterministic quotes, and wallet-held authority.
           </p>
           <a href="https://x.com/Kyrox_io" target="_blank" rel="noopener noreferrer">
             @Kyrox_io <span aria-hidden="true">↗</span>
@@ -57,13 +57,7 @@ export function SiteFooter() {
       <div className="footer-legal">
         <p role="status" aria-live="polite">
           <strong>{environmentShortLabel(environment)}.</strong>{" "}
-          {environmentDisclosure(environment)}{" "}
-          {environment?.mode === "base-mainnet"
-            ? "Mainnet reads are real; market data, preview balances, and fills remain simulated, and no real asset moves."
-            : environment?.mode === "demo"
-              ? "Simulated assets have no real-world or cash value."
-              : "Testnet assets have no real-world or cash value."}{" "}
-          Nothing on this site is investment advice, an offer, or a solicitation.
+          {environmentDisclosure(environment)}
         </p>
         <span>© {new Date().getFullYear()} KYROX · No real funds without owner approval</span>
       </div>

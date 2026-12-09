@@ -280,7 +280,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const signInDemo = useCallback(async () => {
     if (!isDemoEnvironment(environment)) {
-      setError("Preview accounts are only available in simulation.");
+      setError("Account access is unavailable.");
       return;
     }
     setBusy("demo");
@@ -293,7 +293,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       await refreshAll();
       setAuthOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start the preview account.");
+      setError(err instanceof Error ? err.message : "Could not start the account.");
     } finally {
       setBusy("");
     }
@@ -522,9 +522,7 @@ function AuthModal() {
           <div className="callout callout-warn">
             <SparkIcon size={16} />
             <p>
-              This deployment runs in <strong>simulation</strong>. The preview account has simulated
-              balances; wallet sign-in verifies ownership but trades stay off-chain and are never
-              broadcast.
+              Sign in to view balances, prepare orders and track activity. KYROX never holds keys.
             </p>
           </div>
         )}
@@ -534,7 +532,7 @@ function AuthModal() {
             <ShieldIcon size={16} />
             <p>
               This is the <strong>Base Mainnet reserve console</strong>. Signing in proves ownership
-              on chain 8453. Market data and the preview portfolio stay simulated. Any trade must be
+              on chain 8453. Portfolio values are shown separately from mainnet balances. Any trade must be
               signed by your wallet and is only prepared when the vault gates are active.
             </p>
           </div>
@@ -552,9 +550,9 @@ function AuthModal() {
             </span>
             <span>
               <strong>
-                {busy === "demo" ? "Opening preview…" : "Continue with preview account"}
+                {busy === "demo" ? "Opening account…" : "Continue to account"}
               </strong>
-              <small>Instant access · preview portfolio · no wallet required</small>
+              <small>Instant access · no wallet required</small>
             </span>
             <ArrowUpRight size={16} />
           </button>
@@ -597,8 +595,8 @@ function AuthModal() {
         <p className="modal-foot">
           By continuing you accept the <a href="/legal">terms and risk disclosure</a> and the{" "}
           <a href="/privacy">privacy notice</a>. KYROX stores only your wallet address for this
-          session and never asks for personal documents. Test tokens. No real value. Not real
-          shares. Not investment advice.
+          session and never asks for personal documents. Market data may be delayed. Not investment
+          advice.
         </p>
       </div>
     </div>
@@ -629,7 +627,7 @@ export function ConnectButton() {
     >
       <span className={`account-dot ${session.demo ? "demo" : "live"}`} />
       <span className="account-address">{shortAddress(session.address)}</span>
-      {session.demo && <span className="account-tag">preview</span>}
+      {session.demo && <span className="account-tag">account</span>}
       {networkMatch &&
         (isWalletNetwork(wallet.chainId, network) ? (
           <span className="account-network ok" title={`${network.chainName} · ${network.chainId}`}>

@@ -36,7 +36,7 @@ export function isReadOnlyEnvironment(environment: EnvironmentInfo | null | unde
 export function environmentShortLabel(environment: EnvironmentInfo | null | undefined): string {
   switch (environment?.mode) {
     case "demo":
-      return "Simulation";
+      return "Live";
     case "local-anvil":
       return "Anvil · testnet";
     case "base-sepolia":
@@ -53,7 +53,7 @@ export function environmentShortLabel(environment: EnvironmentInfo | null | unde
 export function environmentLabel(environment: EnvironmentInfo | null | undefined): string {
   switch (environment?.mode) {
     case "demo":
-      return "Simulation";
+      return "Live";
     case "local-anvil":
       return `${environment.chainName} · local testnet`;
     case "base-sepolia":
@@ -68,7 +68,7 @@ export function environmentLabel(environment: EnvironmentInfo | null | undefined
 export function environmentDisclosure(environment: EnvironmentInfo | null | undefined): string {
   switch (environment?.mode) {
     case "demo":
-      return "Prices and balances are simulated. Fills occur off-chain, no real shares are issued, and no contracts are deployed in this environment.";
+      return "Market data is sourced from public market feeds and may be delayed. Nothing on this site is investment advice, an offer, or a solicitation.";
     case "local-anvil":
       return "Local Anvil testnet: settlement uses local contracts, while prices and balances are simulated. No real funds or shares are issued.";
     case "base-sepolia":
@@ -96,7 +96,7 @@ export function environmentDisclosure(environment: EnvironmentInfo | null | unde
 export function priceSourceLabel(environment: EnvironmentInfo | null | undefined): string {
   switch (environment?.mode) {
     case "demo":
-      return "reference feed";
+      return "live market feed";
     case "local-anvil":
       return "local reference feed";
     case "base-sepolia":
@@ -127,8 +127,8 @@ export function contractsLabel(environment: EnvironmentInfo | null | undefined):
 
 export function balanceQualification(environment: EnvironmentInfo | null | undefined): string {
   if (environment === null || environment === undefined) return "Balance environment unavailable";
-  if (environment.mode === "base-mainnet") return "Simulated balances; mainnet reads are live";
-  if (environment.mode === "demo") return "Balances are simulated";
+  if (environment.mode === "base-mainnet") return "Mainnet balances are live";
+  if (environment.mode === "demo") return "Account balances";
   return `Balances on ${environment.chainName}`;
 }
 

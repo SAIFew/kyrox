@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "KYROX — Reference prices for tokenized equities",
+    name: "KYROX — Live prices for tokenized equities",
     short_name: "KYROX",
     description:
-      "Inspect reference prices, source timestamps and quote limits before preparing a wallet transaction.",
+      "Inspect live prices, source timestamps and quote limits before preparing a wallet transaction.",
     start_url: "/",
     display: "standalone",
     background_color: "#0a0b0a",
