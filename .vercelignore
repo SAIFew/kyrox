@@ -1,3 +1,10 @@
+# Generated media formats are never uploaded to either web deployment.
+**/*.mp4
+**/*.webm
+**/*.mov
+**/*.aiff
+**/*.wav
+
 # Local planning and third-party skill material
 .agents/
 research/
