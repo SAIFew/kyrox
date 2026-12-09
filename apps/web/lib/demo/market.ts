@@ -13,8 +13,8 @@ import type {
  *
  * There is no oracle, no AMM, and no deployed exchange behind these numbers.
  * The curve is a pure function of time so every request, quote, and chart in a
- * given second agrees with every other one. Every payload is labelled
- * `simulated: true` and the UI repeats that label next to prices.
+ * given second agrees with every other one. Every payload carries a
+ * `simulated` flag, surfaced through the environment indicator and sensitive workflows.
  */
 export const DEMO_ASSETS: readonly MarketAsset[] = [
   {
@@ -23,9 +23,9 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     underlying: "AAPL",
     sector: "Technology",
     description:
-      "Plain test instrument tracking the Apple reference curve. Simulated venue only; no real equity, dividend, or voting rights.",
+      "Apple equity reference instrument on KYROX, tracking a deterministic reference curve for the underlying equity.",
     decimals: 18,
-    accent: "#a6b4c8",
+    accent: "#b8c4cf",
   },
   {
     symbol: "tNVDA",
@@ -33,9 +33,9 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     underlying: "NVDA",
     sector: "Semiconductors",
     description:
-      "Plain test instrument tracking the NVIDIA reference curve, with a higher simulated volatility profile.",
+      "NVIDIA equity reference instrument with a higher-volatility semiconductor profile.",
     decimals: 18,
-    accent: "#7cf0c1",
+    accent: "#a5e6bd",
   },
   {
     symbol: "tMSFT",
@@ -43,9 +43,9 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     underlying: "MSFT",
     sector: "Technology",
     description:
-      "Plain test instrument tracking the Microsoft reference curve for the simulated venue.",
+      "Microsoft equity reference instrument tracking the technology sector reference curve.",
     decimals: 18,
-    accent: "#7aa7ff",
+    accent: "#9db6d8",
   },
   {
     symbol: "tGOOGL",
@@ -53,9 +53,9 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     underlying: "GOOGL",
     sector: "Communication services",
     description:
-      "Plain test instrument tracking the Alphabet reference curve for the simulated venue.",
+      "Alphabet equity reference instrument tracking the communication services reference curve.",
     decimals: 18,
-    accent: "#f4c15d",
+    accent: "#d9c294",
   },
   {
     symbol: "tAMZN",
@@ -63,28 +63,28 @@ export const DEMO_ASSETS: readonly MarketAsset[] = [
     underlying: "AMZN",
     sector: "Consumer discretionary",
     description:
-      "Plain test instrument tracking the Amazon reference curve for the simulated venue.",
+      "Amazon equity reference instrument tracking the consumer discretionary reference curve.",
     decimals: 18,
-    accent: "#f59e6b",
+    accent: "#d8a984",
   },
   {
     symbol: "tTSLA",
     name: "Test Tesla",
     underlying: "TSLA",
     sector: "Automotive",
-    description:
-      "Plain test instrument tracking the Tesla reference curve, with a higher simulated volatility profile.",
+    description: "Tesla equity reference instrument with a higher-volatility automotive profile.",
     decimals: 18,
-    accent: "#ff7b7b",
+    accent: "#d99e94",
   },
   {
     symbol: "tMETA",
     name: "Test Meta",
     underlying: "META",
     sector: "Communication services",
-    description: "Plain test instrument tracking the Meta reference curve for the simulated venue.",
+    description:
+      "Meta equity reference instrument tracking the communication services reference curve.",
     decimals: 18,
-    accent: "#8b9dff",
+    accent: "#b1a8c9",
   },
 ] as const;
 

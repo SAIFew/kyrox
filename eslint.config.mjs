@@ -11,6 +11,7 @@ export default tseslint.config(
       "**/dist/**",
       "**/out/**",
       "**/coverage/**",
+      "**/.agents/**",
       "**/*.tsbuildinfo",
       "**/next-env.d.ts",
       "packages/contracts/lib/**",

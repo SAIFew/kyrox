@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useState } from "react";
 
-import { ArrowUpRight, SparkIcon } from "./icons";
+import { ArrowUpRight } from "./icons";
 
 const SUGGESTIONS = [
   "Buy $100 of Nvidia",
@@ -58,9 +58,7 @@ export function AssistantConsole() {
             portfolio. It cannot sign, execute, or change policy.
           </p>
         </div>
-        <span className="sim-badge">
-          <SparkIcon size={13} /> Read + quote
-        </span>
+        <span className="sim-badge">Read + quote</span>
       </div>
 
       <form
@@ -77,6 +75,8 @@ export function AssistantConsole() {
         <div className="amount-input">
           <input
             id="assistant-question"
+            name="assistant-question"
+            autoComplete="off"
             value={question}
             maxLength={500}
             placeholder="Buy $100 of Nvidia"
@@ -124,8 +124,8 @@ export function AssistantConsole() {
       )}
 
       <p className="muted small">
-        Test tokens. No real value. Not real shares. Not investment advice. Questions are stored as
-        counts and topic categories only, never as full text.
+        Simulation only. No real value. No real shares. Not investment advice. Questions are stored
+        as counts and topic categories only, never as full text.
       </p>
     </div>
   );

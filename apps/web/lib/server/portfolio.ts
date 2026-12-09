@@ -44,13 +44,13 @@ export interface Portfolio {
 }
 
 const ACCENTS: Readonly<Record<string, string>> = {
-  tAAPL: "#a6b4c8",
-  tNVDA: "#7cf0c1",
-  tMSFT: "#7aa7ff",
-  tGOOGL: "#f4c15d",
-  tAMZN: "#f59e6b",
-  tTSLA: "#ff7b7b",
-  tMETA: "#8b9dff",
+  tAAPL: "#b8c4cf",
+  tNVDA: "#a5e6bd",
+  tMSFT: "#9db6d8",
+  tGOOGL: "#d9c294",
+  tAMZN: "#d8a984",
+  tTSLA: "#d99e94",
+  tMETA: "#b1a8c9",
 };
 const ZERO_FEED = "0x0000000000000000000000000000000000000000";
 const SECONDS_PER_DAY = 86_400;
@@ -245,7 +245,7 @@ export function portfolioPayload(env: RuntimeEnvironment, portfolio: Portfolio):
         name: TESTNET_ASSETS.find((asset) => asset.symbol === line.symbol)?.name ?? line.symbol,
         valueUsdc: usdc(value),
         sharePct: total === 0n ? 0 : Number((value * 10_000n) / total) / 100,
-        accent: ACCENTS[line.symbol] ?? "#7cf0c1",
+        accent: ACCENTS[line.symbol] ?? "#a5e6bd",
       });
     }
     const cash = BigInt(portfolio.settlement.valueUsdcUnits ?? "0");
@@ -255,7 +255,7 @@ export function portfolioPayload(env: RuntimeEnvironment, portfolio: Portfolio):
         name: "Settlement cash",
         valueUsdc: usdc(cash),
         sharePct: total === 0n ? 0 : Number((cash * 10_000n) / total) / 100,
-        accent: "#8aa4ff",
+        accent: "#aab9b3",
       });
     }
   }

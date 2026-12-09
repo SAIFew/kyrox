@@ -9,12 +9,13 @@ import { api } from "../lib/api";
 import {
   assetDisplayName,
   environmentShortLabel,
-  observationBadge,
   priceSourceLabel,
   settlementDisplayName,
 } from "../lib/presentation";
+import { useAccount } from "./account-provider";
 import { Sparkline } from "./charts";
-import { ArrowUpRight, MinusIcon, PlusIcon, SearchIcon } from "./icons";
+import { CompanyLogo } from "./company-logo";
+import { ArrowUpRight, SearchIcon } from "./icons";
 
 export interface MarketRow {
   asset: MarketAsset;
@@ -57,100 +58,14 @@ export function useMarkets() {
 }
 
 export function AssetMark({ asset, size = 38 }: { asset: MarketAsset; size?: number }) {
-  const initial = assetDisplayName(asset.symbol).slice(0, 1);
   return (
-    <span
-      className="asset-mark"
-      style={{
-        width: size,
-        height: size,
-        background: `linear-gradient(145deg, ${asset.accent}26, ${asset.accent}0d)`,
-        borderColor: `${asset.accent}40`,
-        color: asset.accent,
-      }}
-      aria-hidden="true"
-    >
-      <svg className="asset-mark-glyph" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <circle cx="20" cy="20" r="14.5" stroke="currentColor" strokeOpacity=".24" />
-        <path
-          d="M8 25.5 15 19l5 3 11-10"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          opacity=".62"
-        />
-        <circle cx="31" cy="12" r="2" fill="currentColor" />
-      </svg>
-      <span className="asset-mark-letter">{initial}</span>
-    </span>
-  );
-}
-
-export function LandingMarkets() {
-  const { data, error } = useMarkets();
-
-  if (error.length > 0) {
-    return (
-      <p className="muted" role="alert" aria-live="assertive">
-        Market data is temporarily unavailable. {error}
-      </p>
-    );
-  }
-  if (data === null) {
-    return (
-      <div className="market-cards">
-        {[0, 1, 2].map((index) => (
-          <div className="market-card skeleton-card" key={index}>
-            <span className="skeleton skeleton-line short" />
-            <span className="skeleton skeleton-line tall" />
-            <span className="skeleton skeleton-line" />
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="market-cards">
-      {data.markets.map((market, index) => (
-        <Link
-          className="market-card"
-          href={`/markets/${market.asset.symbol}`}
-          key={market.asset.symbol}
-          style={{ animationDelay: `${index * 70}ms` }}
-        >
-          <div className="market-card-head">
-            <div className="market-identity">
-              <AssetMark asset={market.asset} />
-              <div>
-                <strong>{assetDisplayName(market.asset.symbol)}</strong>
-                <span>{market.asset.name}</span>
-              </div>
-            </div>
-            <span className="sim-badge">{observationBadge(data.environment, market.snapshot)}</span>
-            {!market.snapshot.fresh && <span className="status-pill warn">stale</span>}
-          </div>
-          <div className="market-card-price">
-            <span className="price-value">{formatPrice(market.snapshot.priceUsdc)}</span>
-            <span className="price-unit">{settlementDisplayName()}</span>
-          </div>
-          <div className="market-card-foot">
-            <span className={`change ${pctTone(toNumber(market.snapshot.change24hPct))}`}>
-              {(toNumber(market.snapshot.change24hPct) ?? 0) > 0 && <PlusIcon size={12} />}
-              {(toNumber(market.snapshot.change24hPct) ?? 0) < 0 && <MinusIcon size={12} />}
-              {formatPct(toNumber(market.snapshot.change24hPct))} · 24h
-            </span>
-            <Sparkline
-              points={market.sparkline}
-              tone={pctTone(toNumber(market.snapshot.change24hPct))}
-              width={112}
-              height={36}
-            />
-          </div>
-        </Link>
-      ))}
-    </div>
+    <CompanyLogo
+      symbol={asset.symbol}
+      size={size}
+      fallbackLetter={asset.underlying.slice(0, 1)}
+      accent={asset.accent}
+      decorative
+    />
   );
 }
 
@@ -203,6 +118,8 @@ export function MarketsExplorer() {
           <SearchIcon size={16} />
           <input
             type="search"
+            name="market-search"
+            autoComplete="off"
             placeholder="Search markets"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -244,9 +161,10 @@ export function MarketsExplorer() {
               <th>Market</th>
               <th className="align-right">Reference price</th>
               <th className="align-right">24h</th>
+              <th className="hide-sm">24h trend</th>
               <th className="hide-sm align-right">24h volume</th>
               <th className="hide-sm">Last observation</th>
-              <th aria-label="Open" />
+              <th className="hide-sm align-right">Open</th>
             </tr>
           </thead>
           <tbody>
@@ -256,7 +174,7 @@ export function MarketsExplorer() {
                   <td>
                     <span className="skeleton skeleton-line" />
                   </td>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
                     <span className="skeleton skeleton-line" />
                   </td>
                 </tr>
@@ -265,10 +183,17 @@ export function MarketsExplorer() {
               <tr key={row.asset.symbol}>
                 <td>
                   <Link className="market-cell" href={`/markets/${row.asset.symbol}`}>
-                    <AssetMark asset={row.asset} size={34} />
+                    <AssetMark asset={row.asset} size={28} />
                     <span>
                       <strong>{assetDisplayName(row.asset.symbol)}</strong>
-                      <small>{row.asset.name}</small>
+                      <small>
+                        {row.asset.underlying} · {row.asset.sector}
+                      </small>
+                      <span className="market-source-mobile">
+                        {row.snapshot.fresh
+                          ? `Source ${timeAgo(row.snapshot.sourceUpdatedAt)}`
+                          : "stale"}
+                      </span>
                     </span>
                   </Link>
                 </td>
@@ -282,6 +207,16 @@ export function MarketsExplorer() {
                   className={`align-right change ${pctTone(toNumber(row.snapshot.change24hPct))}`}
                 >
                   {formatPct(toNumber(row.snapshot.change24hPct))}
+                </td>
+                <td className="hide-sm">
+                  <span className="market-row-spark">
+                    <Sparkline
+                      points={row.sparkline}
+                      tone={pctTone(toNumber(row.snapshot.change24hPct))}
+                      width={90}
+                      height={26}
+                    />
+                  </span>
                 </td>
                 <td className="hide-sm align-right mono">
                   {formatCompact(row.snapshot.volume24hUsdc)} {settlementDisplayName()}
@@ -303,7 +238,7 @@ export function MarketsExplorer() {
             ))}
             {data !== null && rows.length === 0 && (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={7}>
                   <p className="empty-cell">No markets match “{query}”.</p>
                 </td>
               </tr>
@@ -326,70 +261,243 @@ export function MarketsExplorer() {
   );
 }
 
-export function HeroMarket() {
-  const { data } = useMarkets();
-  const market = data?.markets.find((row) => row.asset.symbol === "tAAPL") ?? data?.markets[0];
+export function HomeMarketWorkspace() {
+  const { data, error } = useMarkets();
+  const { session, openAuth, environment } = useAccount();
+  const [selectedSymbol, setSelectedSymbol] = useState("tAAPL");
+  const markets = data?.markets ?? [];
+  const selected =
+    markets.find((market) => market.asset.symbol === selectedSymbol) ?? markets[0] ?? null;
+  const tone = pctTone(toNumber(selected?.snapshot.change24hPct));
+  const observedAt = toNumber(selected?.snapshot.observedAt) ?? data?.asOf ?? null;
+  const rangeStart = observedAt === null ? undefined : observedAt - 86_400;
+  const rangeEnd = observedAt ?? undefined;
 
   return (
-    <div className="hero-card">
-      <div className="hero-card-top">
-        <div className="market-identity">
-          {market !== undefined && <AssetMark asset={market.asset} size={40} />}
-          <div>
-            <strong>{assetDisplayName(market?.asset.symbol ?? "tAAPL")}</strong>
-            <span>{market?.asset.name ?? "Simulated test instrument"}</span>
+    <section className="home-workspace" aria-label="Market workspace">
+      <div className="workspace-grid">
+        <div className="workspace-instruments">
+          <div className="workspace-instruments-head">
+            <span>Markets</span>
+            <span className="workspace-count">
+              {data === null ? "—" : `${markets.length} instruments`}
+            </span>
+          </div>
+          {error.length > 0 ? (
+            <p className="workspace-error">{error}</p>
+          ) : markets.length === 0 ? (
+            Array.from({ length: 5 }, (_, index) => (
+              <div className="workspace-instrument" key={index}>
+                <span className="skeleton skeleton-line" />
+                <span className="skeleton skeleton-line short" />
+              </div>
+            ))
+          ) : (
+            markets.map((market) => {
+              const rowTone = pctTone(toNumber(market.snapshot.change24hPct));
+              const isActive = market.asset.symbol === selected?.asset.symbol;
+              return (
+                <button
+                  type="button"
+                  className={`workspace-instrument ${isActive ? "is-active" : ""}`}
+                  key={market.asset.symbol}
+                  onClick={() => setSelectedSymbol(market.asset.symbol)}
+                  aria-pressed={isActive}
+                  style={{ ["--asset-accent" as string]: market.asset.accent }}
+                >
+                  <span className="workspace-instrument-identity">
+                    <AssetMark asset={market.asset} size={28} />
+                    <span className="workspace-instrument-copy">
+                      <span className="workspace-instrument-name">
+                        {assetDisplayName(market.asset.symbol)}
+                      </span>
+                      <span className="workspace-instrument-symbol">
+                        {market.asset.underlying}
+                        <span className="workspace-sector"> · {market.asset.sector}</span>
+                      </span>
+                    </span>
+                  </span>
+                  <span className="workspace-instrument-values">
+                    <span className="workspace-instrument-price">
+                      {formatPrice(market.snapshot.priceUsdc)}
+                    </span>
+                    <span className={`workspace-instrument-change change ${rowTone}`}>
+                      {formatPct(toNumber(market.snapshot.change24hPct))}
+                    </span>
+                  </span>
+                </button>
+              );
+            })
+          )}
+          <div className="workspace-instruments-foot">
+            <span className={`freshness ${selected?.snapshot.fresh ? "is-fresh" : "is-stale"}`}>
+              <span className="dot" />
+              {selected?.snapshot.fresh ? "reference fresh" : "reference stale"}
+            </span>
+            <span>{data === null ? "loading" : `updated ${timeAgo(data.asOf)}`}</span>
           </div>
         </div>
-        <span className="sim-badge">
-          {market === undefined ? "checking" : observationBadge(data?.environment, market.snapshot)}
-        </span>
-        {market !== undefined && !market.snapshot.fresh && (
-          <span className="status-pill warn">stale</span>
-        )}
-      </div>
-      <div className="hero-card-price">
-        <span>{market === undefined ? "—" : formatPrice(market.snapshot.priceUsdc)}</span>
-        <small>{settlementDisplayName()}</small>
-        <span className={`change ${pctTone(toNumber(market?.snapshot.change24hPct))}`}>
-          {formatPct(toNumber(market?.snapshot.change24hPct))}
-        </span>
-      </div>
-      <div className="hero-card-chart">
-        {market !== undefined && (
-          <Sparkline
-            points={market.sparkline}
-            tone={pctTone(toNumber(market.snapshot.change24hPct))}
-            width={420}
-            height={120}
-          />
-        )}
-      </div>
-      <div className="hero-card-stats">
-        <div>
-          <span>24h high</span>
-          <strong>{formatPrice(market?.snapshot.high24hUsdc)}</strong>
+
+        <div className="workspace-main">
+          {error.length > 0 ? (
+            <div className="workspace-error">
+              <strong>Market data is unavailable.</strong>
+              <p>Open the markets page to retry the reference feed.</p>
+              <Link className="text-link" href="/markets">
+                Open markets
+              </Link>
+            </div>
+          ) : selected === null ? (
+            <div className="detail-skeleton">
+              <span className="skeleton skeleton-line short" />
+              <span className="skeleton skeleton-line hero" />
+              <span className="skeleton skeleton-block" />
+            </div>
+          ) : (
+            <div className="workspace-main-inner" key={selected.asset.symbol}>
+              <div className="workspace-main-head">
+                <div className="workspace-main-title">
+                  <AssetMark asset={selected.asset} size={40} />
+                  <div>
+                    <strong>{assetDisplayName(selected.asset.symbol)}</strong>
+                    <span>
+                      {selected.asset.underlying} · {selected.asset.sector}
+                    </span>
+                  </div>
+                </div>
+                <div className="workspace-main-badges">
+                  <span
+                    className={`freshness ${selected.snapshot.fresh ? "is-fresh" : "is-stale"}`}
+                  >
+                    <span className="dot" />
+                    {selected.snapshot.fresh
+                      ? `source ${timeAgo(selected.snapshot.sourceUpdatedAt)}`
+                      : "stale source"}
+                  </span>
+                </div>
+              </div>
+              <div className="workspace-price">
+                <span className="workspace-price-label">Reference price</span>
+                <strong>{formatPrice(selected.snapshot.priceUsdc)}</strong>
+                <span>{settlementDisplayName()}</span>
+                <span className={`change-pill ${tone}`}>
+                  {formatPct(toNumber(selected.snapshot.change24hPct))}
+                  <small>24h</small>
+                </span>
+              </div>
+              <div className="workspace-chart-head">
+                <span>24-hour reference history</span>
+                <span className="workspace-chart-hint">Hover or focus the chart to inspect</span>
+              </div>
+              <div className="workspace-chart">
+                <Sparkline
+                  points={selected.sparkline}
+                  tone={tone}
+                  width={760}
+                  height={214}
+                  interactive
+                  fluid
+                  startTime={rangeStart}
+                  endTime={rangeEnd}
+                  label="24-hour reference price history"
+                />
+              </div>
+              <div className="workspace-meta">
+                <div>
+                  <span>24h high</span>
+                  <strong>{formatPrice(selected.snapshot.high24hUsdc)}</strong>
+                </div>
+                <div>
+                  <span>24h low</span>
+                  <strong>{formatPrice(selected.snapshot.low24hUsdc)}</strong>
+                </div>
+                <div>
+                  <span>24h volume</span>
+                  <strong>
+                    {formatCompact(selected.snapshot.volume24hUsdc)} {settlementDisplayName()}
+                  </strong>
+                </div>
+                <div>
+                  <span>Observation</span>
+                  <strong>
+                    {selected.snapshot.fresh
+                      ? timeAgo(selected.snapshot.sourceUpdatedAt)
+                      : "stale / unavailable"}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-        <div>
-          <span>24h low</span>
-          <strong>{formatPrice(market?.snapshot.low24hUsdc)}</strong>
-        </div>
-        <div>
-          <span>Volume</span>
-          <strong>{formatCompact(market?.snapshot.volume24hUsdc)}</strong>
-        </div>
+
+        <aside className="workspace-quote">
+          <div className="workspace-quote-head">
+            <span>Quote ticket</span>
+            <span className="sim-badge">30s validity</span>
+          </div>
+          <div className="workspace-quote-market">
+            {selected === null ? (
+              <span className="skeleton skeleton-line" />
+            ) : (
+              <>
+                <AssetMark asset={selected.asset} size={32} />
+                <div>
+                  <strong>{assetDisplayName(selected.asset.symbol)}</strong>
+                  <span>
+                    {selected.asset.underlying} · {formatPrice(selected.snapshot.priceUsdc)}{" "}
+                    {settlementDisplayName()}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+          <p>
+            A quote is prepared from the published reference price, checked against policy and
+            expires after 30 seconds. KYROX never signs for you.
+          </p>
+          <div className="workspace-quote-state">
+            <div className="workspace-quote-row">
+              <span>Side</span>
+              <strong>Buy or sell</strong>
+            </div>
+            <div className="workspace-quote-row">
+              <span>Order limits</span>
+              <strong>1 – 1,000 {settlementDisplayName()}</strong>
+            </div>
+            <div className="workspace-quote-row">
+              <span>Daily limit</span>
+              <strong>5,000 {settlementDisplayName()}</strong>
+            </div>
+            <div className="workspace-quote-row">
+              <span>Environment</span>
+              <strong>{environmentShortLabel(environment)}</strong>
+            </div>
+          </div>
+          <div className="workspace-quote-foot">
+            {session === null ? (
+              <button className="button button-primary wide" onClick={openAuth}>
+                Sign in to prepare an order
+              </button>
+            ) : (
+              <Link
+                className="button button-primary wide"
+                href={selected === null ? "/markets" : `/markets/${selected.asset.symbol}`}
+              >
+                Open trade ticket
+              </Link>
+            )}
+            {selected !== null && (
+              <Link className="button button-ghost wide" href={`/markets/${selected.asset.symbol}`}>
+                Inspect market
+              </Link>
+            )}
+            <small>
+              Quotes use reference prices. Simulation only; no real shares or funds. Not investment
+              advice.
+            </small>
+          </div>
+        </aside>
       </div>
-      <div className="hero-card-actions">
-        <Link
-          className="button button-primary button-small"
-          href={market === undefined ? "/markets" : `/markets/${market.asset.symbol}`}
-        >
-          Open market
-        </Link>
-        <Link className="button button-ghost button-small" href="/markets">
-          All markets
-        </Link>
-      </div>
-      <span className="hero-card-glow" aria-hidden="true" />
-    </div>
+    </section>
   );
 }

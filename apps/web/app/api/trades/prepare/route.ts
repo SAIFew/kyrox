@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     if (session === null) return error("Authentication required.", 401, "auth", correlationId);
     if (isDemoMode()) {
       return error(
-        "The simulated venue executes directly. No wallet transaction is prepared.",
+        "The preview venue executes directly. No wallet transaction is prepared.",
         400,
         "simulated_venue",
         correlationId,

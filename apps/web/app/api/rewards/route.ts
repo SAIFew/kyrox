@@ -58,7 +58,7 @@ export async function GET(req: Request) {
         referralUrl: `${referralBase(req)}/?ref=${code}`,
         leaderboard: [],
         leaderboardNote:
-          "The live leaderboard needs durable testnet trades. Preview activity is local to this session.",
+          "The live leaderboard needs durable indexed trades. Preview activity is local to this session.",
         disclosure: POINTS_DISCLOSURE,
       });
     }

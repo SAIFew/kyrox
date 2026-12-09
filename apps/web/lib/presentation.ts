@@ -2,14 +2,14 @@
 import type { EnvironmentInfo } from "./market-types";
 
 const ASSET_NAMES: Readonly<Record<string, string>> = {
-  tAAPL: "Test Apple",
-  tNVDA: "Test NVIDIA",
-  tMSFT: "Test Microsoft",
-  tGOOGL: "Test Google",
-  tAMZN: "Test Amazon",
-  tTSLA: "Test Tesla",
-  tMETA: "Test Meta",
-  tUSDC: "Test USDC",
+  tAAPL: "Apple",
+  tNVDA: "NVIDIA",
+  tMSFT: "Microsoft",
+  tGOOGL: "Google",
+  tAMZN: "Amazon",
+  tTSLA: "Tesla",
+  tMETA: "Meta",
+  tUSDC: "USD",
 };
 
 export function assetDisplayName(symbol: string): string {
@@ -17,7 +17,7 @@ export function assetDisplayName(symbol: string): string {
 }
 
 export function settlementDisplayName(): string {
-  return ASSET_NAMES.tUSDC ?? "Test USDC";
+  return ASSET_NAMES.tUSDC ?? "USD";
 }
 
 export function isDemoEnvironment(environment: EnvironmentInfo | null | undefined): boolean {
@@ -36,7 +36,7 @@ export function isReadOnlyEnvironment(environment: EnvironmentInfo | null | unde
 export function environmentShortLabel(environment: EnvironmentInfo | null | undefined): string {
   switch (environment?.mode) {
     case "demo":
-      return "Demo · simulated";
+      return "Simulation";
     case "local-anvil":
       return "Anvil · testnet";
     case "base-sepolia":
@@ -53,9 +53,9 @@ export function environmentShortLabel(environment: EnvironmentInfo | null | unde
 export function environmentLabel(environment: EnvironmentInfo | null | undefined): string {
   switch (environment?.mode) {
     case "demo":
-      return "Demo · simulated off-chain venue";
+      return "Simulation";
     case "local-anvil":
-      return `${environment.chainName} · simulated testnet`;
+      return `${environment.chainName} · local testnet`;
     case "base-sepolia":
       return `${environment.chainName} testnet`;
     case "base-mainnet":
@@ -68,57 +68,48 @@ export function environmentLabel(environment: EnvironmentInfo | null | undefined
 export function environmentDisclosure(environment: EnvironmentInfo | null | undefined): string {
   switch (environment?.mode) {
     case "demo":
-      return "Demo environment: prices and balances are simulated, fills stay off-chain, and no contracts are deployed.";
+      return "Prices and balances are simulated. Fills occur off-chain, no real shares are issued, and no contracts are deployed in this environment.";
     case "local-anvil":
-      return "Local Anvil testnet: settlement uses local contracts, while prices and balances are simulated. No real funds.";
+      return "Local Anvil testnet: settlement uses local contracts, while prices and balances are simulated. No real funds or shares are issued.";
     case "base-sepolia":
       if (environment.contracts === "deployed") {
         return `Base Sepolia testnet: settlement uses deployed testnet contracts.${
           environment.pricePublication === "simulated" ? " Reference prices are simulated." : ""
-        } Testnet assets have no real-world value.`;
+        } No real shares or funds are issued.`;
       }
       return `Base Sepolia testnet: contracts are not deployed in this environment, so on-chain settlement is unavailable.${
         environment.pricePublication === "simulated" ? " Reference prices are simulated." : ""
-      }`;
+      } No real shares or funds are issued.`;
     case "base-mainnet":
       return `Base Mainnet: real wallet balances can be read from chain ${
         environment.chainId
-      }, while market data and demo balances remain simulated. Trade preparation is disabled unless the deployed, audited, owner-approved vault gates are active${
+      }, while market data and preview balances remain simulated. Trade preparation is disabled unless the deployed, audited, owner-approved vault gates are active${
         environment.mainnetReads === true
           ? "."
           : "; mainnet reads are also disabled on this deployment."
       }`;
     default:
-      return "Checking the environment. Simulation and testnet qualifications appear with each observation.";
+      return "Checking the environment. Simulation and testnet status will appear when available.";
   }
 }
 
 export function priceSourceLabel(environment: EnvironmentInfo | null | undefined): string {
   switch (environment?.mode) {
     case "demo":
-      return "simulated reference feed";
+      return "reference feed";
     case "local-anvil":
-      return "simulated local reference feed";
+      return "local reference feed";
     case "base-sepolia":
       return environment.pricePublication === "simulated"
-        ? "simulated reference feed"
+        ? "reference feed · simulated"
         : "configured reference feed";
     case "base-mainnet":
       return environment.pricePublication === "simulated"
-        ? "simulated reference feed · read-only"
+        ? "reference feed · read-only"
         : "configured reference feed · read-only";
     default:
       return "reference feed · checking";
   }
-}
-
-export function observationBadge(
-  environment: EnvironmentInfo | null | undefined,
-  observation?: { readonly simulated?: boolean | null } | null,
-): string {
-  if (environment === null || environment === undefined) return "checking";
-  if (observation?.simulated === true || environment.simulated === true) return "simulated";
-  return "testnet";
 }
 
 export function contractsLabel(environment: EnvironmentInfo | null | undefined): string {
@@ -135,9 +126,10 @@ export function contractsLabel(environment: EnvironmentInfo | null | undefined):
 }
 
 export function balanceQualification(environment: EnvironmentInfo | null | undefined): string {
-  if (environment === null || environment === undefined) return "balance environment unavailable";
-  if (environment.mode === "base-mainnet") return "simulated balances · mainnet read-only";
-  return environment.simulated ? "simulated balances" : "testnet balances";
+  if (environment === null || environment === undefined) return "Balance environment unavailable";
+  if (environment.mode === "base-mainnet") return "Simulated balances; mainnet reads are live";
+  if (environment.mode === "demo") return "Balances are simulated";
+  return `Balances on ${environment.chainName}`;
 }
 
 export function transactionExplorerUrl(

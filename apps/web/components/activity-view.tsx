@@ -13,6 +13,7 @@ import {
   transactionExplorerUrl,
 } from "../lib/presentation";
 import { useAccount } from "./account-provider";
+import { CompanyLogo } from "./company-logo";
 import {
   ActivityIcon,
   ArrowDownRight,
@@ -112,7 +113,7 @@ function TransactionReference({
   if (item.txHash === null) {
     return (
       <small className="muted" style={{ fontSize: 11 }}>
-        {environment?.mode === "demo" || item.simulated ? "simulated · off-chain" : "not submitted"}
+        {environment?.mode === "demo" || item.simulated ? "off-chain" : "not submitted"}
       </small>
     );
   }
@@ -162,11 +163,11 @@ export function ActivityList({
           </span>
           <div className="activity-main">
             <div className="activity-title">
+              <CompanyLogo symbol={item.symbol} size={18} decorative />
               <strong>
                 {activityTitle(item)} · {assetDisplayName(item.symbol)}
               </strong>
               <span className={`side-badge ${item.side}`}>{item.side}</span>
-              {item.simulated && <span className="sim-badge">simulated</span>}
             </div>
             <span className="activity-amount">{activityAmountLabel(item)}</span>
           </div>
@@ -237,22 +238,21 @@ export function ActivityView() {
       <div className="page-width page-stack">
         <header className="page-head">
           <div>
-            <p className="eyebrow">Activity</p>
-            <h1>Every action, accounted for.</h1>
+            <h1>Activity</h1>
             <p className="page-lead">
               Prepared intents, submitted transactions, verified inclusions, and simulated fills are
               kept distinct. Nothing is counted as executed until it is verified.
             </p>
           </div>
         </header>
-        <div className="empty-state panel">
+        <div className="empty-state">
           <span className="empty-icon">
             <WalletIcon size={26} />
           </span>
           <h2>Sign in to view activity</h2>
           <p>
             {environment?.mode === "demo"
-              ? "Your preview account records simulated fills off-chain. No wallet is required."
+              ? "Your preview account records fills off-chain. No wallet is required."
               : `Your testnet account tracks prepared intents and on-chain transaction status on ${environmentShortLabel(environment)}.`}
           </p>
           <div className="empty-actions">
@@ -273,11 +273,10 @@ export function ActivityView() {
     <div className="page-width page-stack">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Activity</p>
-          <h1>Order history</h1>
+          <h1>Activity</h1>
           <p className="page-lead">
             {environment?.mode === "demo"
-              ? "Demo fills are simulated and recorded off-chain. No blockchain transaction exists."
+              ? "Fills in this preview are recorded off-chain. No blockchain transaction exists."
               : environment?.mode === "local-anvil"
                 ? "Local Anvil transactions use local testnet contracts; prices and balances are simulated."
                 : environment?.mode === "base-mainnet"
@@ -368,7 +367,7 @@ export function ActivityView() {
           A prepared order is not a trade. Only verified fills and confirmed simulated fills count
           toward completed totals.{" "}
           {environment?.mode === "demo"
-            ? "Demo fills never leave this application."
+            ? "Preview fills never leave this application."
             : environmentDisclosure(environment)}{" "}
           <span className="muted">
             <SparkIcon size={12} /> Nothing here is financial advice.

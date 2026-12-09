@@ -37,7 +37,7 @@ for (const viewport of VIEWPORTS) {
 
     const routes = [
       { path: "/markets", heading: "Reference venues, not speculation." },
-      { path: "/markets/tAAPL", heading: "Test Apple" },
+      { path: "/markets/tAAPL", heading: "Apple" },
       { path: "/portfolio", heading: "Your portfolio" },
       { path: "/activity", heading: "Order history" },
     ] as const;

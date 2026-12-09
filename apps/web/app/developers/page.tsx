@@ -9,11 +9,9 @@ import {
 import { CopyButton, McpPlayground } from "../../components/mcp-playground";
 import {
   ArrowUpRight,
-  CodeIcon,
   InfoIcon,
   LayersIcon,
   ShieldIcon,
-  SparkIcon,
   TerminalIcon,
 } from "../../components/icons";
 import { MCP_TOOLS } from "../../lib/mcp/server";
@@ -47,14 +45,10 @@ export default function DevelopersPage() {
     <div className="page-width page-stack">
       <header className="page-head">
         <div>
-          <p className="eyebrow">
-            <CodeIcon size={14} /> Developers
-          </p>
-          <h1>Agent context without custody.</h1>
+          <h1>Developers</h1>
           <p className="page-lead">
             The KYROX MCP bridge speaks JSON-RPC over HTTP. It exposes read-only market data,
-            deterministic quote previews, and honest environment status. It cannot sign, send, or
-            transfer.
+            deterministic quote previews and environment status. It cannot sign, send or transfer.
           </p>
         </div>
         <DevelopersEnvironmentMeta />
@@ -226,18 +220,8 @@ kyrox-mcp`}</code>
       <div className="callout">
         <InfoIcon size={16} />
         <p>
-          <SparkIcon size={13} /> <DevelopersEnvironmentNote />
+          <DevelopersEnvironmentNote />
         </p>
-      </div>
-
-      <div className="inline-cta">
-        <div>
-          <strong>Building an agent integration?</strong>
-          <span>Start with the read-only tools, then keep execution in the user's wallet.</span>
-        </div>
-        <Link className="button button-primary" href="/markets">
-          Inspect a market <ArrowUpRight size={15} />
-        </Link>
       </div>
     </div>
   );

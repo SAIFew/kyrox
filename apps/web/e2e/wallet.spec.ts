@@ -117,7 +117,7 @@ test("local-Anvil wallet can authenticate, approve exactly, trade, and see activ
   await expect(faucet).toBeEnabled();
 
   await page.goto("/markets/tAAPL");
-  await expect(page.getByRole("heading", { name: "Test Apple", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Apple", exact: true })).toBeVisible();
   await page.getByRole("textbox", { name: /Amount in/ }).fill("1");
   const [quoteResponse] = await Promise.all([
     page.waitForResponse(

@@ -190,21 +190,11 @@ export function MainnetView() {
     <div className="page-width mainnet-page">
       <header className="mainnet-hero">
         <div>
-          <p className="eyebrow">
-            <span className="eyebrow-dot" />
-            Base Mainnet · chain 8453 · {writesActive ? "wallet-signed vault" : "read-only release"}
-          </p>
-          <h1>
-            {writesActive ? "Production reserves." : "Production reads."}
-            <br />
-            <span className="gradient-text">
-              {writesActive ? "Wallet-signed trades." : "No unapproved writes."}
-            </span>
-          </h1>
+          <h1>Base Mainnet console</h1>
           <p className="hero-lead">
             {writesActive
-              ? "This surface reads real Base Mainnet vault and wallet state. Trade preparation returns unsigned calldata only after the deployment, on-chain preflight, and owner-approval gates pass; your wallet signs and broadcasts."
-              : "This surface reads real Base Mainnet balances for any public address and encodes ERC-8021 builder attribution locally. It never asks for a private key, never prepares a transaction, and never broadcasts one."}
+              ? "This surface reads real Base Mainnet vault and wallet state. Trade preparation returns unsigned calldata only after the deployment, on-chain preflight and owner-approval gates pass; your wallet signs and broadcasts."
+              : "Read real Base Mainnet balances for any public address and encode ERC-8021 builder attribution locally. This surface never asks for a private key, never prepares a transaction and never broadcasts one."}
           </p>
           <div className="mainnet-hero-actions">
             <a
@@ -276,7 +266,6 @@ export function MainnetView() {
         <section className="panel" aria-label="Mainnet reserve vault status">
           <div className="panel-head">
             <div>
-              <p className="eyebrow">00 · Reserve Vault (ADR-0013)</p>
               <h2>
                 {vaultStatus.deployed
                   ? "KyroxMainnetVault · Live Reserve & Solvency"
@@ -330,14 +319,20 @@ export function MainnetView() {
               </div>
             </div>
           ) : (
-            <p className="muted small">
-              {vaultStatus.deployed
-                ? "The vault is deployed, but writes remain fail-closed until every readiness reason above is resolved."
-                : "Mainnet writes remain fail-closed until `KyroxMainnetVault` is deployed, audited, verified, and approved in `deployments/base-mainnet.json`."}
-              {vaultStatus.readinessReasons.length > 0
-                ? ` Blocking checks: ${vaultStatus.readinessReasons.join(" ")}`
-                : ""}
-            </p>
+            <div className="muted small">
+              <p>
+                {vaultStatus.deployed
+                  ? "The vault is deployed, but writes remain fail-closed until every blocking check is resolved."
+                  : "Mainnet writes remain fail-closed until `KyroxMainnetVault` is deployed, audited, verified, and approved in `deployments/base-mainnet.json`."}
+              </p>
+              {vaultStatus.readinessReasons.length > 0 && (
+                <ul className="check-list mainnet-readiness">
+                  {vaultStatus.readinessReasons.map((reason) => (
+                    <li key={reason}>{reason}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </section>
       )}
@@ -346,7 +341,6 @@ export function MainnetView() {
         <div className="panel">
           <div className="panel-head">
             <div>
-              <p className="eyebrow">01 · Wallet data</p>
               <h2>Read a Base Mainnet address</h2>
             </div>
             <span className={`sim-badge ${readsEnabled ? "live" : ""}`}>
@@ -369,6 +363,7 @@ export function MainnetView() {
             <div className="mainnet-input-row">
               <input
                 id="mainnet-address"
+                name="mainnet-address"
                 value={address}
                 onChange={(event) => setAddress(event.target.value)}
                 placeholder="0x…"
@@ -486,7 +481,6 @@ export function MainnetView() {
         </div>
 
         <aside className="panel mainnet-facts">
-          <p className="eyebrow">Environment</p>
           <h2>{environmentShortLabel(environment)}</h2>
           <dl>
             <div>
@@ -528,7 +522,6 @@ export function MainnetView() {
         <div className="panel">
           <div className="panel-head">
             <div>
-              <p className="eyebrow">02 · Builder attribution</p>
               <h2>ERC-8021 suffix encoder</h2>
             </div>
             <span className="sim-badge">local · no broadcast</span>
@@ -544,6 +537,7 @@ export function MainnetView() {
           <div className="mainnet-input-row">
             <input
               id="builder-code"
+              name="builder-code"
               value={builderCode}
               onChange={(event) => setBuilderCode(event.target.value)}
               placeholder="bc_…"
@@ -590,7 +584,6 @@ export function MainnetView() {
         </div>
 
         <aside className="panel mainnet-facts">
-          <p className="eyebrow">Before any mainnet write</p>
           <h2>Owner approval is a hard gate</h2>
           <ol className="mainnet-checklist">
             <li>Written approval for the exact transaction and network</li>

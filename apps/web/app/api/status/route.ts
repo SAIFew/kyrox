@@ -110,7 +110,7 @@ async function probeMarkets(
       allFresh ? (simulated ? "simulated" : "operational") : "degraded",
       allFresh
         ? simulated
-          ? `${freshCount}/${symbols.length} local observations are fresh and labelled simulated.`
+          ? `${freshCount}/${symbols.length} local observations are fresh.`
           : `${freshCount}/${symbols.length} source observations are fresh.`
         : `${freshCount}/${symbols.length} source observations are fresh; missing or stale data fails closed.`,
     );
@@ -386,7 +386,7 @@ export async function GET() {
           environment: info,
           checks,
           disclaimer:
-            "Base Mainnet reserve console. Real balances are read over JSON-RPC; market data, demo balances, and fills are simulated. Trade writes are disabled unless the deployed, audited, owner-approved vault gates are active.",
+            "Base Mainnet reserve console. Real balances are read over JSON-RPC; market data, preview balances, and fills are simulated. Trade writes are disabled unless the deployed, audited, owner-approved vault gates are active.",
         });
       }
       return json({

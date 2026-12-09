@@ -33,7 +33,7 @@ test("preview consumer can browse, quote, simulate a fill, and audit it", async 
   await expect(dialog).toBeHidden();
 
   await page.locator('.market-table .market-cell[href="/markets/tAAPL"]').click();
-  await expect(page.getByRole("heading", { name: "Test Apple", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Apple", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Reference price" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Provenance" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Trade policy" })).toBeVisible();
@@ -110,7 +110,7 @@ test("preview consumer can browse, quote, simulate a fill, and audit it", async 
 
   await expect(page.getByRole("heading", { name: "Order history" })).toBeVisible();
   const firstActivity = page.locator(".activity-item").first();
-  await expect(firstActivity).toContainText("Simulated buy fill · Test Apple");
+  await expect(firstActivity).toContainText("Simulated buy fill · Apple");
   await expect(firstActivity).toContainText("Simulated fill");
   await expect(firstActivity).toContainText("off-chain");
   await expectNoHorizontalOverflow(page);

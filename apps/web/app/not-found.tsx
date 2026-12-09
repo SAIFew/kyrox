@@ -4,14 +4,14 @@ import Link from "next/link";
 import { TESTNET_ASSETS } from "@kyrox/core";
 
 import { ArrowUpRight } from "../components/icons";
+import { assetDisplayName } from "../lib/presentation";
 
 export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
-  const assetNames = TESTNET_ASSETS.map((asset) => asset.name).join(", ");
+  const assetNames = TESTNET_ASSETS.map((asset) => assetDisplayName(asset.symbol)).join(", ");
   return (
     <div className="page-width not-found">
-      <p className="eyebrow">404</p>
       <h1>That market is not listed.</h1>
       <p className="page-lead">
         The page you requested does not exist. KYROX currently lists {assetNames}.

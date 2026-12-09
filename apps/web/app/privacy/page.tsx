@@ -14,11 +14,10 @@ export default function PrivacyPage() {
     <div className="page-width legal-layout">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Privacy</p>
-          <h1>A short privacy notice.</h1>
+          <h1>Privacy</h1>
           <p className="page-lead">
-            KYROX is a non-custodial testnet preview. We collect as little as possible and never ask
-            for identity documents.
+            KYROX is a non-custodial preview. We collect as little as possible and never ask for
+            identity documents.
           </p>
         </div>
       </header>
@@ -57,7 +56,7 @@ export default function PrivacyPage() {
 
         <h2>Storage and retention</h2>
         <p>
-          Demo sessions and their simulated balances live in a signed, HTTP-only browser cookie.
+          Preview sessions and their simulated balances live in a signed, HTTP-only browser cookie.
           Live testnet sessions are short-lived and server-verified. Operational logs are retained
           only as long as needed to run and secure the service. An operator can delete a wallet's
           account, events, points, referrals, feedback, indexed trades and claims on request; the
@@ -66,7 +65,7 @@ export default function PrivacyPage() {
 
         <h2>Your choices</h2>
         <p>
-          You can sign out at any time, clear the demo cookie from your browser, or use the demo
+          You can sign out at any time, clear the preview cookie from your browser, or use the
           preview without connecting a wallet. Questions can be raised through the project
           repository or the contact channel listed in the risk terms.
         </p>

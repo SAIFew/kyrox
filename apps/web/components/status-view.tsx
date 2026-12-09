@@ -21,7 +21,6 @@ import {
   LayersIcon,
   LockIcon,
   ShieldIcon,
-  SparkIcon,
 } from "./icons";
 
 interface StatusPayload {
@@ -85,11 +84,10 @@ export function StatusView() {
     <div className="page-width page-stack">
       <header className="page-head">
         <div>
-          <p className="eyebrow">System status</p>
-          <h1>No ambiguity about what is live.</h1>
+          <h1>System status</h1>
           <p className="page-lead">
-            KYROX separates the application, market data, contracts, publication, and indexing.
-            Every layer reports its real state, including the ones that are not deployed.
+            The application, market data, contracts, publication and indexing report their real
+            state, including the layers that are not deployed.
           </p>
         </div>
         <div className="status-summary" role="status" aria-live="polite">
@@ -211,7 +209,7 @@ export function StatusView() {
             <span className="arch-label">Settlement ({contractsLabel(environment)})</span>
             <div className="arch-nodes dim">
               <span>KyroxExchange</span>
-              <span>Test USDC</span>
+              <span>USD settlement</span>
               <span>Stock tokens</span>
               <span>{environment?.chainName ?? "Checking network"}</span>
             </div>
@@ -236,7 +234,7 @@ export function StatusView() {
             <li>No agent tool can sign, send, transfer, or build arbitrary calldata.</li>
             <li>Stale prices are never re-dated to look fresh.</li>
             <li>Quotes and policy are recomputed before execution.</li>
-            <li>Simulated balances and fills are labelled everywhere they appear.</li>
+            <li>Simulation and off-chain states are surfaced where they affect a decision.</li>
           </ul>
         </section>
         <section className="panel dev-card">
@@ -267,10 +265,8 @@ export function StatusView() {
 
       <div className="inline-cta">
         <div>
-          <strong>
-            <SparkIcon size={14} /> Verification, not vibes.
-          </strong>
-          <span>{environmentDisclosure(environment)}</span>
+          <strong>Inspect the system.</strong>
+          <span>Environment state, contracts and known gaps are reported above.</span>
         </div>
         <Link className="button button-primary" href="/markets">
           Explore markets <ArrowUpRight size={15} />

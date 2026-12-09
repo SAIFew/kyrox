@@ -16,7 +16,7 @@ import { api, ApiError } from "../lib/api";
 import {
   assetDisplayName,
   environmentLabel,
-  observationBadge,
+  environmentShortLabel,
   isDemoEnvironment,
   settlementDisplayName,
 } from "../lib/presentation";
@@ -39,6 +39,7 @@ import {
   walletErrorMessage,
 } from "../lib/wallet";
 import { useAccount } from "./account-provider";
+import { CompanyLogo } from "./company-logo";
 import { ArrowRight, CheckIcon, InfoIcon, LockIcon, WalletIcon } from "./icons";
 
 const ERC20_APPROVE = [
@@ -157,10 +158,10 @@ export function TradePanel({
     environment.mode !== "demo" &&
     (environment.contracts === "deployed" || environment.contracts === "local");
   const venueLabel = preview
-    ? "simulated venue"
+    ? "Simulation"
     : environment?.mode === "local-anvil"
-      ? "local Anvil"
-      : "on-chain testnet";
+      ? "Local Anvil"
+      : "On-chain testnet";
   const executionBlocked = expired || !hasFreshPrice || environment === null;
 
   function resetFlow() {
@@ -256,7 +257,7 @@ export function TradePanel({
   async function executeWallet() {
     if (quote === null || session === null || environment === null || !canExecuteOnChain) return;
     if (isDemoEnvironment(environment) || session.demo) {
-      setError("Demo mode never sends wallet transactions.");
+      setError("Simulation mode never sends wallet transactions.");
       return;
     }
     if (expired || !hasFreshPrice) {
@@ -412,8 +413,11 @@ export function TradePanel({
     return (
       <aside className="trade-panel panel">
         <div className="trade-head">
-          <h2>Trade {assetDisplayName(asset.symbol)}</h2>
-          <span className="sim-badge">{observationBadge(environment, snapshot)}</span>
+          <div className="trade-head-title">
+            <CompanyLogo symbol={asset.symbol} size={24} decorative />
+            <h2>Trade {assetDisplayName(asset.symbol)}</h2>
+          </div>
+          <span className="sim-badge">{environmentShortLabel(environment)}</span>
         </div>
         <div className="trade-locked">
           <span className="trade-lock-icon">
@@ -422,7 +426,7 @@ export function TradePanel({
           <h3>Sign in to prepare an order</h3>
           <p>
             {preview
-              ? "Use the preview account for instant simulated balances, or verify a wallet to prove ownership. KYROX never holds keys."
+              ? "Use the preview account for instant balances, or verify a wallet to prove ownership. KYROX never holds keys."
               : `Verify a wallet on ${environmentLabel(environment)} to prepare an order. KYROX never holds keys.`}
           </p>
           <button className="button button-primary wide" onClick={openAuth}>
@@ -431,8 +435,7 @@ export function TradePanel({
           <p className="muted small">
             {preview
               ? "Preview trading is off-chain. No transaction is signed or broadcast."
-              : "Testnet trading only. Every transaction is reviewed and authorised in your wallet."}{" "}
-            Test tokens. No real value. Not real shares. Not investment advice.
+              : "Testnet trading only. Every transaction is reviewed and authorised in your wallet."}
           </p>
         </div>
       </aside>
@@ -442,7 +445,10 @@ export function TradePanel({
   return (
     <aside className="trade-panel panel" id="trade">
       <div className="trade-head">
-        <h2>Trade {assetDisplayName(asset.symbol)}</h2>
+        <div className="trade-head-title">
+          <CompanyLogo symbol={asset.symbol} size={24} decorative />
+          <h2>Trade {assetDisplayName(asset.symbol)}</h2>
+        </div>
         <span className={preview ? "sim-badge" : "sim-badge live"}>{venueLabel}</span>
       </div>
 
@@ -482,6 +488,8 @@ export function TradePanel({
                 <div className="amount-input">
                   <input
                     inputMode="decimal"
+                    name="trade-amount"
+                    autoComplete="off"
                     placeholder="0.00"
                     value={amount}
                     onChange={(event) => {
@@ -580,7 +588,7 @@ export function TradePanel({
               </button>
               <p className="trade-foot">
                 <InfoIcon size={13} /> Quotes use integer-only maths and are valid for 30 seconds.
-                Test tokens. No real value. Not real shares. Not investment advice.
+                Simulation only; no real shares or funds.
               </p>
             </>
           )}
@@ -588,7 +596,10 @@ export function TradePanel({
           {stage === "review" && quote !== null && (
             <div className="review-box">
               <div className="review-head">
-                <span>Review {quote.side === "buy" ? "buy" : "sell"}</span>
+                <span className="review-head-title">
+                  <CompanyLogo symbol={asset.symbol} size={20} decorative />
+                  Review {quote.side === "buy" ? "buy" : "sell"}
+                </span>
                 <span className={`review-timer ${expired ? "is-expired" : ""}`}>
                   {expired ? "expired" : `${secondsLeft}s`}
                 </span>
@@ -672,7 +683,7 @@ export function TradePanel({
                     Test tokens. No real value. Not real shares. Not investment advice.
                   </strong>{" "}
                   {preview
-                    ? "This quote belongs to the simulated venue and never touches a blockchain."
+                    ? "This quote is prepared off-chain and never touches a blockchain."
                     : "This quote is a testnet instruction, not an offer or recommendation."}
                 </p>
               </div>
@@ -692,8 +703,8 @@ export function TradePanel({
                 <div className="callout callout-warn compact">
                   <InfoIcon size={15} />
                   <p>
-                    Simulated fill: balances update in this demo only. No transaction is signed or
-                    broadcast.
+                    Simulation fill: balances update in this preview only. No transaction is signed
+                    or broadcast.
                   </p>
                 </div>
               ) : (
@@ -775,7 +786,7 @@ export function TradePanel({
           <h3>{txHash === null ? "Simulated fill recorded" : "Transaction submitted"}</h3>
           <p>
             {txHash === null
-              ? "Your demo balances and activity were updated. Nothing was broadcast to a blockchain."
+              ? "Your simulation balances and activity were updated. Nothing was broadcast to a blockchain."
               : `Wallet transaction ${shortAddress(txHash)} was submitted to ${environmentLabel(environment)}. Confirmation status is tracked in activity.`}
           </p>
           {error.length > 0 && (

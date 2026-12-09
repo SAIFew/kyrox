@@ -95,7 +95,12 @@ export function McpPlayground() {
       <div className="playground-controls">
         <label className="field">
           <span className="field-label">Tool</span>
-          <select value={tool} onChange={(event) => setTool(event.target.value)} disabled={busy}>
+          <select
+            name="mcp-tool"
+            value={tool}
+            onChange={(event) => setTool(event.target.value)}
+            disabled={busy}
+          >
             {TOOL_OPTIONS.map((option) => (
               <option key={option.name} value={option.name}>
                 {option.name}
@@ -107,6 +112,7 @@ export function McpPlayground() {
           <label className="field">
             <span className="field-label">Symbol</span>
             <select
+              name="mcp-symbol"
               value={symbol}
               onChange={(event) => setSymbol(event.target.value)}
               disabled={busy}
@@ -124,6 +130,7 @@ export function McpPlayground() {
             <label className="field">
               <span className="field-label">Side</span>
               <select
+                name="mcp-side"
                 value={side}
                 onChange={(event) => setSide(event.target.value)}
                 disabled={busy}
@@ -135,6 +142,8 @@ export function McpPlayground() {
             <label className="field">
               <span className="field-label">Amount</span>
               <input
+                name="mcp-amount"
+                autoComplete="off"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
                 inputMode="decimal"
