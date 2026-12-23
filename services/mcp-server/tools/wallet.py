@@ -546,10 +546,14 @@ def get_balances(wallet: str) -> dict[str, Any]:
             return {"error": contract_err.message}
 
         if raw_balance > 0:
+            exact_dec = normalize_raw_balance_decimal(raw_balance, decimals)
             balances.append(
                 {
                     "ticker": ticker,
                     "balance": human_balance,
+                    "balance_decimal": format_decimal_str(exact_dec),
+                    "raw": raw_balance,
+                    "decimals": decimals,
                 }
             )
 
